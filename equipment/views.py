@@ -6,7 +6,8 @@ from django.urls import reverse_lazy, reverse
 from core.view_mixins import ConfirmedDeleteMixin, PaginationMixin, SearchMixin, StatusFilterMixin
 from .view_mixins import EquipmentRegistrationMixin
 from django.utils.translation import gettext_lazy as translate
-from .selectors import with_current_validity
+from .selectors import with_current_validity, with_open_lab_stay, with_open_activity
+
 
 class EquipmentTypeListView(SearchMixin, PaginationMixin, ListView):
     model = EquipmentType
@@ -55,6 +56,7 @@ class EquipmentListView(StatusFilterMixin, SearchMixin, PaginationMixin, ListVie
     template_name = 'equipment/equipment_list.html'
     context_object_name = 'equipment_items'
     status_choices = Equipment.Status
+    new_activity_filter = 'new_activity'
     search_fields = (
         'serial_number__icontains',
         'inventory_number__icontains',
@@ -71,14 +73,33 @@ class EquipmentListView(StatusFilterMixin, SearchMixin, PaginationMixin, ListVie
         'notes__icontains',
     )
 
+    def get_status_filters(self):
+        filters = super().get_status_filters()
+        filters.append({'value': self.new_activity_filter, 'label': translate('New activity')})
+        return filters
+
+    def filter_by_status(self, queryset, status):
+        if status == self.new_activity_filter:
+            queryset = with_open_lab_stay(queryset)
+            queryset = with_open_activity(queryset)
+
+            return queryset.filter(
+                has_open_lab_stay=True,
+                has_open_activity=False,
+                status__in=(Equipment.Status.IN_SERVICE, Equipment.Status.UNDER_REPAIR, Equipment.Status.WAITING_REINSPECTION),
+            )
+        return super().filter_by_status(queryset, status)
+
     def get_queryset(self):
-        queryset_result = super().get_queryset().select_related(
+        queryset = super().get_queryset().select_related(
                 'customer_site',
                 'customer_site__customer',
                 'equipment_type',
                 'equipment_type__specialty',
                 )
-        return with_current_validity(queryset_result)
+        queryset = with_current_validity(queryset)
+        queryset = with_open_activity(queryset)
+        return with_open_lab_stay(queryset)
 
 class EquipmentCreateView(PermissionAwareSuccessMixin, EquipmentRegistrationMixin, CreateView):
     model = Equipment
@@ -111,7 +132,14 @@ class EquipmentDetailView(DetailView):
 
     def get_queryset(self):
         queryset = (super().get_queryset()
-                    .select_related('customer_site', 'customer_site__customer', 'equipment_type', 'equipment_type__specialty')
-                    .prefetch_related('status_history')
-                    )
-        return with_current_validity(queryset)
+            .select_related(
+                'customer_site',
+                'customer_site__customer',
+                'equipment_type',
+                'equipment_type__specialty',
+            )
+            .prefetch_related('status_history')
+        )
+        queryset = with_current_validity(queryset)
+        queryset = with_open_activity(queryset)
+        return with_open_lab_stay(queryset)

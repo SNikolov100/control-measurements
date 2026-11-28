@@ -4,7 +4,6 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as translate
 from core.model_mixins import TimestampMixin
-from django.utils import timezone
 from equipment.models import Equipment
 
 class Inspection(TimestampMixin):
@@ -42,11 +41,12 @@ class Inspection(TimestampMixin):
         choices=InspectionType.choices,
         verbose_name=translate('Inspection type'),
     )
-    equipment = models.ForeignKey(
-        'equipment.Equipment',
+    lab_stay = models.ForeignKey(
+        'equipment.EquipmentLabStay',
         on_delete=models.PROTECT,
         related_name='inspections',
-        verbose_name=translate('Equipment'),
+        editable=False,
+        verbose_name=translate('Equipment lab stay'),
     )
     previous_equipment_status = models.CharField(
         max_length=25,
@@ -68,10 +68,6 @@ class Inspection(TimestampMixin):
         related_name='inspections',
         blank=True,
         verbose_name=translate('Assigned employees'),
-    )
-    received_at = models.DateTimeField(
-        default=timezone.now,
-        verbose_name=translate('Received at'),
     )
     due_date = models.DateField(
         blank=True,
@@ -131,7 +127,7 @@ class Inspection(TimestampMixin):
     def clean(self):
         super().clean()
         errors = {}
-        if self.equipment_id and self.customer_contact_id and (self.customer_contact.site_id != self.equipment.customer_site_id):
+        if self.lab_stay_id and self.customer_contact_id and (self.customer_contact.site_id != self.lab_stay.equipment.customer_site_id):
             errors['customer_contact'] = translate('The selected contact must belong to the equipment customer site.')
 
         if self.due_date and self.planned_start and (self.planned_start.date() > self.due_date):
@@ -147,10 +143,10 @@ class Inspection(TimestampMixin):
             raise ValidationError(errors)
 
     def __str__(self):
-        return f"{self.get_inspection_type_display()} - {self.equipment}"
+        return f"{self.get_inspection_type_display()} - {self.lab_stay.equipment}"
 
     class Meta:
-        ordering = ('-received_at', '-created_at')
+        ordering = ('-created_at', '-pk')
         verbose_name = translate('Inspection')
         verbose_name_plural = translate('Inspections')
         permissions = (

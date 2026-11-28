@@ -3,9 +3,10 @@ from django.db import transaction
 from django.utils.translation import gettext_lazy as translate
 from django.utils import timezone
 from inspections.models import Inspection, InspectionHistory
-from equipment.models import Equipment
+from equipment.models import Equipment, EquipmentLabStay
 from employees.models import Employee
 from inspections.utils import calculate_valid_until
+from datetime import datetime
 
 
 INSPECTION_TYPES = {
@@ -72,37 +73,53 @@ def get_allowed_inspection_types(equipment):
 
 
 
-
+@transaction.atomic
 def register_pending_inspection(inspection: Inspection, *, actor=None) -> Inspection:
-    if inspection.pk is None:
-        raise ValidationError(translate('The activity must be saved before the equipment status can be updated.'))
+    if inspection.pk is not None:
+        raise ValidationError(translate('The activity has already been saved.'))
 
     if inspection.status != inspection.Status.PENDING:
         raise ValidationError({'status': translate('A newly registered activity must have Pending status.')})
 
-    another_open_activity = (type(inspection).objects
+    if not inspection.lab_stay_id:
+        raise ValidationError(translate('An equipment lab stay is required.'))
+
+    try:
+        equipment_id = EquipmentLabStay.objects.values_list('equipment_id', flat=True).get(pk=inspection.lab_stay_id)
+        equipment = Equipment.objects.select_for_update().get(pk=equipment_id)
+        lab_stay = EquipmentLabStay.objects.select_for_update().get(pk=inspection.lab_stay_id, equipment_id=equipment.pk)
+
+    except (Equipment.DoesNotExist, EquipmentLabStay.DoesNotExist):
+        raise ValidationError(translate('The selected equipment lab stay is no longer available.'))
+
+    handed_over_at: datetime | None = lab_stay.handed_over_at
+
+    if handed_over_at is not None:
+        raise ValidationError(translate('An activity cannot be registered for a closed lab stay.'))
+
+    inspection.lab_stay = lab_stay
+    another_open_activity = (Inspection.objects
         .filter(
-            equipment_id=inspection.equipment_id,
-            status__in=(inspection.Status.PENDING, inspection.Status.IN_PROGRESS, inspection.Status.INTERRUPTED),
+            lab_stay__equipment_id=equipment.pk,
+            status__in=(Inspection.Status.PENDING, Inspection.Status.IN_PROGRESS, Inspection.Status.INTERRUPTED),
         )
-        .exclude(pk=inspection.pk)
         .exists()
     )
-    if another_open_activity:
-        raise ValidationError({'equipment': translate('This equipment already has another open activity.')})
 
-    allowed_inspection_types = get_allowed_inspection_types(inspection.equipment)
+    if another_open_activity:
+        raise ValidationError(translate('This equipment already has another open activity.'))
+
+    allowed_inspection_types = get_allowed_inspection_types(equipment)
     if inspection.inspection_type not in allowed_inspection_types:
-        if inspection.equipment.status == inspection.equipment.Status.UNDER_REPAIR:
+        if equipment.status == equipment.Status.UNDER_REPAIR:
             message = translate('Only a repair activity can be created while the equipment is under repair.')
-        elif inspection.equipment.status == inspection.equipment.Status.WAITING_REINSPECTION:
+        elif equipment.status == equipment.Status.WAITING_REINSPECTION:
             message = translate('Only a reinspection can be created while the equipment is waiting for reinspection.')
         else:
             message = translate('A new activity cannot be created while the equipment is in its current status.')
 
         raise ValidationError({'inspection_type': message})
 
-    equipment = inspection.equipment
     previous_status = equipment.status
     inspection.previous_equipment_status = previous_status
 
@@ -121,41 +138,55 @@ def register_pending_inspection(inspection: Inspection, *, actor=None) -> Inspec
         new_equipment_status = equipment.Status.WAITING_REINSPECTION
 
     else:
-        raise ValidationError(
-            {'inspection_type': translate('Unsupported activity type.')}
-        )
+        raise ValidationError({'inspection_type': translate('Unsupported activity type.')})
 
-    with transaction.atomic():
-        inspection.save(update_fields=('previous_equipment_status',))
-        equipment.change_status(
-            new_equipment_status,
-            reason=f'Inspection #{inspection.pk} registered: {inspection.get_inspection_type_display()}.')
-        record_inspection_event(
-            inspection,
-            InspectionHistory.EventType.REGISTERED,
-            actor=actor,
-            new_status=inspection.status,
-            description='New activity registered.',
-            details={'inspection_type': inspection.inspection_type},
-        )
+    inspection.full_clean()
+    inspection.save()
+    equipment.change_status(new_equipment_status, reason=f'Inspection #{inspection.pk} registered: {inspection.get_inspection_type_display()}.')
+    record_inspection_event(
+        inspection,
+        InspectionHistory.EventType.REGISTERED,
+        actor=actor,
+        new_status=inspection.status,
+        description='New activity registered.',
+        details={'inspection_type': inspection.inspection_type},
+    )
 
     return inspection
+
+def _get_locked_inspection_objects(inspection_id: int)-> tuple[Equipment, EquipmentLabStay, Inspection]:
+    try:
+        lab_stay_id, equipment_id = Inspection.objects.values_list('lab_stay_id', 'lab_stay__equipment_id').get(pk=inspection_id)
+        equipment = Equipment.objects.select_for_update().get(pk=equipment_id)
+        lab_stay = EquipmentLabStay.objects.select_for_update().get(pk=lab_stay_id, equipment_id=equipment.pk)
+        inspection = Inspection.objects.select_for_update().get(pk=inspection_id, lab_stay_id=lab_stay.pk)
+
+    except (Equipment.DoesNotExist, EquipmentLabStay.DoesNotExist, Inspection.DoesNotExist):
+        raise ValidationError(translate('The selected activity is no longer available.'))
+
+    return equipment, lab_stay, inspection
+
 
 @transaction.atomic
 def start_inspection(inspection: Inspection, *, actor=None) ->Inspection:
     if inspection.pk is None:
         raise ValidationError(translate('The activity must be saved before it can be started.'))
 
-    equipment = Equipment.objects.select_for_update().get(pk=inspection.equipment_id)
-    inspection = Inspection.objects.select_for_update().get(pk=inspection.pk)
+    equipment, lab_stay, inspection = _get_locked_inspection_objects(inspection.pk)
+    handed_over_at: datetime | None = lab_stay.handed_over_at
+
+    if handed_over_at is not None:
+        raise ValidationError(translate('An activity cannot be started for a closed lab stay.'))
+
     if not inspection.can_change_status_to(inspection.Status.IN_PROGRESS):
         raise ValidationError({'status': translate('The activity cannot be started from its current status.')})
 
-    another_activity_in_progress = (type(inspection).objects
-                                    .filter(equipment_id=inspection.equipment_id, status=inspection.Status.IN_PROGRESS,)
-                                    .exclude(pk=inspection.pk)
-                                    .exists()
-                                    )
+    another_activity_in_progress = (Inspection.objects
+        .filter(lab_stay__equipment_id=equipment.pk, status=Inspection.Status.IN_PROGRESS)
+        .exclude(pk=inspection.pk)
+        .exists()
+    )
+
     if another_activity_in_progress:
         raise ValidationError({'status': translate('This equipment already has another activity in progress.')})
 
@@ -229,8 +260,8 @@ def start_inspection(inspection: Inspection, *, actor=None) ->Inspection:
         new_status=inspection.status,
         description=description,
         details={'employees':
-            [{'id': employee.pk, 'name': employee.full_name}
-             for employee in assigned_employees.select_related('person')],
+                     [{'id': employee.pk, 'name': employee.full_name}
+                      for employee in assigned_employees.select_related('person')],
         },
     )
     return inspection
@@ -240,13 +271,14 @@ def interrupt_inspection(inspection: Inspection, *, actor=None) -> Inspection:
     if inspection.pk is None:
         raise ValidationError(translate('The activity must be saved before it can be interrupted.'))
 
-    equipment = Equipment.objects.select_for_update().get(pk=inspection.equipment_id)
-    inspection = Inspection.objects.select_for_update().get(pk=inspection.pk)
+    equipment, lab_stay, inspection =  _get_locked_inspection_objects(inspection.pk)
+    handed_over_at: datetime | None = lab_stay.handed_over_at
+
+    if handed_over_at is not None:
+        raise ValidationError(translate('An activity cannot be interrupted for a closed lab stay.'))
 
     if not inspection.can_change_status_to(Inspection.Status.INTERRUPTED):
-        raise ValidationError({
-            'status': translate('The activity cannot be interrupted from its current status.')
-        })
+        raise ValidationError({'status': translate('The activity cannot be interrupted from its current status.')})
 
     if inspection.inspection_type == Inspection.InspectionType.REPAIR:
         equipment_status = equipment.Status.UNDER_REPAIR
@@ -276,8 +308,17 @@ def interrupt_inspection(inspection: Inspection, *, actor=None) -> Inspection:
 
     return inspection
 
-
+@transaction.atomic
 def complete_inspection(inspection: Inspection, result='', result_notes='', *, actor=None) -> Inspection:
+    if inspection.pk is None:
+        raise ValidationError(translate('The activity must be saved before it can be completed.'))
+
+    equipment, lab_stay, inspection = (_get_locked_inspection_objects(inspection.pk))
+    handed_over_at: datetime | None = lab_stay.handed_over_at
+
+    if handed_over_at is not None:
+        raise ValidationError(translate('An activity cannot be completed for a closed lab stay.'))
+
     if not inspection.can_change_status_to(inspection.Status.COMPLETED):
         raise ValidationError({'status': translate('The activity cannot be completed from its current status.')})
 
@@ -293,56 +334,65 @@ def complete_inspection(inspection: Inspection, result='', result_notes='', *, a
 
     if inspection.inspection_type == inspection.InspectionType.REPAIR.value:
         if result == inspection.Result.PASSED.value:
-            equipment_status = inspection.equipment.Status.WAITING_REINSPECTION
+            equipment_status = equipment.Status.WAITING_REINSPECTION
         else:
-            equipment_status = inspection.equipment.Status.UNDER_REPAIR
+            equipment_status = equipment.Status.UNDER_REPAIR
 
     elif result == inspection.Result.PASSED.value:
-        equipment_status = inspection.equipment.Status.IN_SERVICE
+        equipment_status = equipment.Status.IN_SERVICE
 
     else:
-        equipment_status = inspection.equipment.Status.UNDER_REPAIR
+        equipment_status = equipment.Status.UNDER_REPAIR
 
-    with transaction.atomic():
-        previous_status = inspection.status
-        inspection.status = inspection.Status.COMPLETED
-        inspection.result = result
-        inspection.result_notes = result_notes
-        inspection.actual_end = timezone.now()
-        inspection.valid_until = None
-        if result == Inspection.Result.PASSED and inspection.inspection_type in VALIDITY_RENEWAL_TYPES:
-            equipment = inspection.equipment
-            inspection.valid_until = calculate_valid_until(
-                start_date=timezone.localdate(inspection.actual_end),
-                interval_value=equipment.inspection_interval_value,
-                interval_unit=equipment.inspection_interval_unit,
-            )
+    previous_status = inspection.status
+    inspection.status = inspection.Status.COMPLETED
+    inspection.result = result
+    inspection.result_notes = result_notes
+    inspection.actual_end = timezone.now()
+    inspection.valid_until = None
 
-        inspection.save(update_fields=('status', 'result', 'result_notes', 'actual_end', 'valid_until'))
-        inspection.equipment.change_status(
-            equipment_status,
-            reason=f'Inspection #{inspection.pk} completed: {inspection.get_inspection_type_display()}.',
-            notes=inspection.result_notes,
+    if result == Inspection.Result.PASSED and inspection.inspection_type in VALIDITY_RENEWAL_TYPES:
+        inspection.valid_until = calculate_valid_until(
+            start_date=timezone.localdate(inspection.actual_end),
+            interval_value=equipment.inspection_interval_value,
+            interval_unit=equipment.inspection_interval_unit,
         )
-        record_inspection_event(
-            inspection,
-            InspectionHistory.EventType.COMPLETED,
-            actor=actor,
-            previous_status=previous_status,
-            new_status=inspection.status,
-            description='Activity completed.',
-            details={
-                'result': inspection.result,
-                'result_notes': inspection.result_notes,
-                'valid_until': (inspection.valid_until.isoformat() if inspection.valid_until is not None else None),
-                'employees': [{'id': employee.pk, 'name': employee.full_name} for employee in inspection.assigned_employees.select_related('person')],
-            },
-        )
+
+    inspection.save(update_fields=('status', 'result', 'result_notes', 'actual_end', 'valid_until'))
+    equipment.change_status(
+        equipment_status,
+        reason=f'Inspection #{inspection.pk} completed: {inspection.get_inspection_type_display()}.',
+        notes=inspection.result_notes,
+    )
+    record_inspection_event(
+        inspection,
+        InspectionHistory.EventType.COMPLETED,
+        actor=actor,
+        previous_status=previous_status,
+        new_status=inspection.status,
+        description='Activity completed.',
+        details={
+            'result': inspection.result,
+            'result_notes': inspection.result_notes,
+            'valid_until': (inspection.valid_until.isoformat() if inspection.valid_until is not None else None),
+            'employees': [{'id': employee.pk, 'name': employee.full_name} for employee in inspection.assigned_employees.select_related('person')],
+        },
+    )
 
     return inspection
 
 
+@transaction.atomic
 def cancel_inspection(inspection: Inspection,reason: str, *, actor=None) -> Inspection:
+    if inspection.pk is None:
+        raise ValidationError(translate('The activity must be saved before it can be cancelled.'))
+
+    equipment, lab_stay, inspection = _get_locked_inspection_objects(inspection.pk)
+    handed_over_at: datetime | None = lab_stay.handed_over_at
+
+    if handed_over_at is not None:
+        raise ValidationError(translate('An activity cannot be cancelled for a closed lab stay.'))
+
     if not inspection.can_change_status_to(inspection.Status.CANCELLED):
         raise ValidationError({'status': translate('The activity cannot be cancelled from its current status.')})
 
@@ -352,36 +402,35 @@ def cancel_inspection(inspection: Inspection,reason: str, *, actor=None) -> Insp
         raise ValidationError({'cancellation_reason': translate('A cancellation reason is required.')})
 
     was_started = inspection.status in (inspection.Status.IN_PROGRESS, inspection.Status.INTERRUPTED)
-    equipment = inspection.equipment
     restored_status = inspection.previous_equipment_status or equipment.Status.IN_SERVICE
 
-    with transaction.atomic():
-        previous_status = inspection.status
-        inspection.status = inspection.Status.CANCELLED
-        inspection.cancellation_reason = reason
-        update_fields = {'status', 'cancellation_reason'}
 
-        if was_started and not inspection.actual_end:
-            inspection.actual_end = timezone.now()
-            update_fields.add('actual_end')
+    previous_status = inspection.status
+    inspection.status = inspection.Status.CANCELLED
+    inspection.cancellation_reason = reason
+    update_fields = {'status', 'cancellation_reason'}
 
-        inspection.save(update_fields=update_fields)
-        equipment.change_status(restored_status,
-            reason=f'Inspection #{inspection.pk} cancelled: {inspection.get_inspection_type_display()}.',
-            notes=reason,
-        )
-        record_inspection_event(
-            inspection,
-            InspectionHistory.EventType.CANCELLED,
-            actor=actor,
-            previous_status=previous_status,
-            new_status=inspection.status,
-            description='Activity cancelled.',
-            details={
-                'cancellation_reason': inspection.cancellation_reason,
-                'employees': [{'id': employee.pk, 'name': employee.full_name} for employee in inspection.assigned_employees.select_related('person')]
-            },
-        )
+    if was_started and not inspection.actual_end:
+        inspection.actual_end = timezone.now()
+        update_fields.add('actual_end')
+
+    inspection.save(update_fields=update_fields)
+    equipment.change_status(restored_status,
+        reason=f'Inspection #{inspection.pk} cancelled: {inspection.get_inspection_type_display()}.',
+        notes=reason,
+    )
+    record_inspection_event(
+        inspection,
+        InspectionHistory.EventType.CANCELLED,
+        actor=actor,
+        previous_status=previous_status,
+        new_status=inspection.status,
+        description='Activity cancelled.',
+        details={
+            'cancellation_reason': inspection.cancellation_reason,
+            'employees': [{'id': employee.pk, 'name': employee.full_name} for employee in inspection.assigned_employees.select_related('person')]
+        },
+    )
 
     return inspection
 

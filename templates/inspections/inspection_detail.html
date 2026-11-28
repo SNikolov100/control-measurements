@@ -24,42 +24,42 @@
             </li>
 
             <li>
-                {% if_can_access 'customers:details' %}<a href="{% url 'customers:details' inspection.equipment.customer_site.customer.slug %}" >
-                    {% if inspection.equipment.customer_site.customer.short_name %}
-                        {{ inspection.equipment.customer_site.customer.short_name }}
+                {% if_can_access 'customers:details' %}<a href="{% url 'customers:details' inspection.lab_stay.equipment.customer_site.customer.slug %}" >
+                    {% if inspection.lab_stay.equipment.customer_site.customer.short_name %}
+                        {{ inspection.lab_stay.equipment.customer_site.customer.short_name }}
                     {% else %}
-                        {{ inspection.equipment.customer_site.customer.company_name }}
+                        {{ inspection.lab_stay.equipment.customer_site.customer.company_name }}
                     {% endif %}
                 </a>{% else %}<span>
-                    {% if inspection.equipment.customer_site.customer.short_name %}
-                        {{ inspection.equipment.customer_site.customer.short_name }}
+                    {% if inspection.lab_stay.equipment.customer_site.customer.short_name %}
+                        {{ inspection.lab_stay.equipment.customer_site.customer.short_name }}
                     {% else %}
-                        {{ inspection.equipment.customer_site.customer.company_name }}
+                        {{ inspection.lab_stay.equipment.customer_site.customer.company_name }}
                     {% endif %}
                 </span>{% endif_can_access %}
             </li>
 
             <li>
-                {% if_can_access 'customers:site-details' %}<a href="{% url 'customers:site-details' inspection.equipment.customer_site.customer.slug inspection.equipment.customer_site.slug %}">
-                    {% if inspection.equipment.customer_site.short_name %}
-                        {{ inspection.equipment.customer_site.short_name }}
+                {% if_can_access 'customers:site-details' %}<a href="{% url 'customers:site-details' inspection.lab_stay.equipment.customer_site.customer.slug inspection.lab_stay.equipment.customer_site.slug %}">
+                    {% if inspection.lab_stay.equipment.customer_site.short_name %}
+                        {{ inspection.lab_stay.equipment.customer_site.short_name }}
                     {% else %}
-                        {{ inspection.equipment.customer_site.name }}
+                        {{ inspection.lab_stay.equipment.customer_site.name }}
                     {% endif %}
                 </a>{% else %}<span>
-                    {% if inspection.equipment.customer_site.short_name %}
-                        {{ inspection.equipment.customer_site.short_name }}
+                    {% if inspection.lab_stay.equipment.customer_site.short_name %}
+                        {{ inspection.lab_stay.equipment.customer_site.short_name }}
                     {% else %}
-                        {{ inspection.equipment.customer_site.name }}
+                        {{ inspection.lab_stay.equipment.customer_site.name }}
                     {% endif %}
                 </span>{% endif_can_access %}
             </li>
 
             <li>
-                {% if_can_access 'equipment:detail' %}<a href="{% url 'equipment:detail' inspection.equipment.slug %}" >
-                    {{ inspection.equipment.serial_number }}
+                {% if_can_access 'equipment:detail' %}<a href="{% url 'equipment:detail' inspection.lab_stay.equipment.slug %}" >
+                    {{ inspection.lab_stay.equipment.serial_number }}
                 </a>{% else %}<span>
-                    {{ inspection.equipment.serial_number }}
+                    {{ inspection.lab_stay.equipment.serial_number }}
                 </span>{% endif_can_access %}
             </li>
 
@@ -84,12 +84,12 @@
 
             <div class="activity-header-summary">
                 <span class="activity-header-meta">
-                    {{ inspection.equipment.equipment_type.short_name }}
+                    {{ inspection.lab_stay.equipment.equipment_type.short_name }}
                 </span>
 
                 <span class="activity-header-meta">
                     Serial number:
-                    {{ inspection.equipment.serial_number }}
+                    {{ inspection.lab_stay.equipment.serial_number }}
                 </span>
 
                 {% status_badge inspection.status inspection.get_status_display %}
@@ -124,13 +124,13 @@
                 <dl class="detail-list">
                     <dt>Equipment</dt>
                     <dd>
-                        {{ inspection.equipment.equipment_type.name }}
+                        {{ inspection.lab_stay.equipment.equipment_type.name }}
                     </dd>
 
                     <dt>Model</dt>
                     <dd>
-                        {% if inspection.equipment.model_name %}
-                            {{ inspection.equipment.model_name }}
+                        {% if inspection.lab_stay.equipment.model_name %}
+                            {{ inspection.lab_stay.equipment.model_name }}
                         {% else %}
                             <span class="detail-value-muted">
                                 Not provided
@@ -139,16 +139,16 @@
                     </dd>
 
                     <dt>Serial number</dt>
-                    <dd>{{ inspection.equipment.serial_number }}</dd>
+                    <dd>{{ inspection.lab_stay.equipment.serial_number }}</dd>
 
                     <dt>Customer</dt>
                     <dd>
-                        {{ inspection.equipment.customer_site.customer.company_name }}
+                        {{ inspection.lab_stay.equipment.customer_site.customer.company_name }}
                     </dd>
 
                     <dt>Customer site</dt>
                     <dd>
-                        {{ inspection.equipment.customer_site.name }}
+                        {{ inspection.lab_stay.equipment.customer_site.name }}
                     </dd>
 
                     <dt>Responsible contact</dt>
@@ -164,11 +164,11 @@
                 </dl>
 
                 <div class="context-navigation">
-                    {% if_can_access 'equipment:detail' %}<a class="button button-small" href="{% url 'equipment:detail' inspection.equipment.slug %}" >
+                    {% if_can_access 'equipment:detail' %}<a class="button button-small" href="{% url 'equipment:detail' inspection.lab_stay.equipment.slug %}" >
                         Equipment details
                     </a>{% endif_can_access %}
 
-                    {% if_can_access 'customers:site-details' %}<a href="{% url 'customers:site-details' inspection.equipment.customer_site.customer.slug inspection.equipment.customer_site.slug %}">
+                    {% if_can_access 'customers:site-details' %}<a href="{% url 'customers:site-details' inspection.lab_stay.equipment.customer_site.customer.slug inspection.lab_stay.equipment.customer_site.slug %}">
                         Customer-site details
                     </a>{% else %}<span>
                         Customer-site details
@@ -191,7 +191,7 @@
 
                 <dl class="detail-list">
                     <dt>Received at</dt>
-                    <dd>{{ inspection.received_at }}</dd>
+                    <dd>{{ inspection.lab_stay.received_at }}</dd>
 
                     <dt>Due date</dt>
                     <dd>
@@ -274,7 +274,7 @@
 
                     <dt>Equipment status</dt>
                     <dd>
-                        {% status_badge inspection.equipment.status inspection.equipment.get_status_display %}
+                        {% status_badge inspection.lab_stay.equipment.status inspection.lab_stay.equipment.get_status_display %}
                     </dd>
 
                     <dt>Result</dt>
@@ -414,11 +414,11 @@
                 All activities
             </a>{% endif_can_access %}
 
-            {% if_can_access 'equipment:detail' %}<a class="button" href="{% url 'equipment:detail' inspection.equipment.slug %}" >
+            {% if_can_access 'equipment:detail' %}<a class="button" href="{% url 'equipment:detail' inspection.lab_stay.equipment.slug %}" >
                 Equipment details
             </a>{% endif_can_access %}
 
-            {% if_can_access 'customers:site-details' %}<a href="{% url 'customers:site-details' inspection.equipment.customer_site.customer.slug inspection.equipment.customer_site.slug %}">
+            {% if_can_access 'customers:site-details' %}<a href="{% url 'customers:site-details' inspection.lab_stay.equipment.customer_site.customer.slug inspection.lab_stay.equipment.customer_site.slug %}">
                 Customer site
             </a>{% else %}<span>
                 Customer site

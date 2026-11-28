@@ -434,13 +434,18 @@
                                                 >
                                                     Edit
                                                 </a>{% endif_can_access %}
+                                                {% if equipment.has_open_lab_stay and not equipment.has_open_activity %}
+                                                    {% if equipment.status == equipment.Status.IN_SERVICE or equipment.status == equipment.Status.UNDER_REPAIR or equipment.status == equipment.Status.WAITING_REINSPECTION %}
 
-                                                {% if_can_access 'inspections:create' %}<a
-                                                    class="button button-small button-primary"
-                                                    href="{% url 'inspections:create' equipment.slug %}"
-                                                >
-                                                    New activity
-                                                </a>{% endif_can_access %}
+                                                        {% if_can_access 'inspections:create' %}
+                                                            <a class="button button-small button-primary"
+                                                               href="{% url 'inspections:create' equipment.slug %}">
+                                                                New activity
+                                                            </a>
+                                                        {% endif_can_access %}
+
+                                                    {% endif %}
+                                                {% endif %}
                                             </div>
                                         </td>
                                     </tr>

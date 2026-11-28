@@ -59,7 +59,7 @@ class EquipmentTypeBaseForm(forms.ModelForm):
             'specialty': {'required': translate('Select the required specialty.')},
             'default_interval_value': {
                 'required': translate('Enter the default inspection interval.'),
-               ' "invalid"': translate('Enter a valid default inspection interval.'),
+                'invalid': translate('Enter a valid default inspection interval.'),
             },
             'default_interval_unit': {'required': translate('Select the default interval unit.'),},
             'default_inspection_duration': {
