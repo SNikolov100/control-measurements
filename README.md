@@ -1,115 +1,217 @@
 # Control Measurements
 
-Control Measurements is a Django application for managing customers, equipment, employees, and scheduled control measurements. The project is under active development.
+**Laboratory and Equipment Inspection Management System**
 
-## What the application does
+## Project Overview
 
-| Area | Features |
+Control Measurements is a web-based application designed to manage laboratory operations, technical equipment inspections, repairs, customers, and employees.
+
+The application provides a centralized environment for organizing equipment-related activities, managing employee workloads, monitoring inspection validity, and maintaining a detailed history of technical operations.
+
+The project is developed as a practical software solution for laboratories performing technical control measurements, equipment inspections, and repairs.
+
+## Project Objectives
+
+- Digitize laboratory processes and reduce manual administrative work.
+- Improve the organization and management of technical equipment.
+- Maintain traceability throughout the equipment inspection lifecycle.
+- Manage employee assignments, qualifications, and workloads.
+- Monitor equipment inspection validity and technical status.
+- Provide controlled access to information and operations.
+- Establish an extensible foundation for future automation and reporting.
+
+## Key Features
+
+- Customer, customer site, and contact management.
+- Equipment registry and equipment type management.
+- Employee and specialty management.
+- User registration, email verification, and administrative approval.
+- Permission-based access control.
+- Periodic inspections, extraordinary inspections, repairs, and reinspections.
+- Employee assignment and workload management.
+- Activity registration, interruption, resumption, completion, and cancellation.
+- Equipment laboratory stay tracking.
+- Inspection validity calculation and tracking.
+- Equipment status and activity history.
+- Search, filtering, and pagination.
+- Company and system settings.
+- Initial REST API implementation with interactive API documentation.
+
+## Technology Stack
+
+| Technology | Purpose |
 | --- | --- |
-| Customers | Manage customer records, sites, and site contacts. |
-| Equipment | Register equipment by customer site, manage equipment types, and track equipment status. Inspection intervals and expected durations can use defaults from the equipment type. |
-| Employees | Manage employee records, specialties, active status, and optional links to user accounts. Search and filter employees by specialty and active status. An employee can exist without a login. |
-| Activities | Create and assign periodic and extraordinary inspections, repairs, and reinspections. Start, interrupt, resume, complete or cancel activities. Starting or resuming requires all assigned employees to be active, qualified and free. Activity history records actions, actors and assignment snapshots. |
-| Settings | Manage company details, system settings, and specialties. Company and system settings can be exposed as read-only where permissions allow. |
+| Python | Application development |
+| Django | Web application framework |
+| PostgreSQL | Relational database |
+| Django ORM | Database access and management |
+| Django REST Framework | REST API development |
+| Simple JWT | JWT authentication |
+| drf-spectacular | OpenAPI and Swagger documentation |
+| HTML5, CSS3, JavaScript | User interface |
+| Django Templates | Server-side HTML rendering |
+| WhiteNoise | Static file management |
+| Mailjet SMTP | Email delivery |
+| Git and GitHub | Version control |
 
-## People, accounts, and access
+## Project Status
 
-### Shared personal data
+The project is under active development.
 
-`Person` is the central record for personal information, including names and contact details. An `Employee` must reference a `Person`; a `Person` may also be associated with an `AppUser` account. An employee record does not require an account.
+The core management features, inspection workflows, laboratory stay data model, and initial REST API are implemented.
 
-The employee's `full_name`, `phone`, and `email` are read-only properties derived from the linked `Person`, rather than separate stored fields on `Employee`. This keeps personal information in one place.
+Dedicated laboratory intake and handover interfaces, advanced reporting, notifications, additional API endpoints, asynchronous processing, and comprehensive automated testing are planned or under development.
 
-### Registration and employee requests
+## Installation and Local Setup
 
-Visitors can access the public pages (including About and Contacts), register, and sign in. Users can sign in using their email address or username. The registration process includes email confirmation and administrative approval or rejection. Approved accounts complete their personal profile before receiving full application access.
+### Prerequisites
 
-A superuser reviews an employee request and can either **CREATE** a new employee record or **LINK** the account to an existing employee. An existing permission group can be selected during review. Rejected registration and employee requests support an administrative **Reconsider** workflow; the employee-request workflow preserves the earlier decision in its history.
+- Python 3.14 recommended (current development environment).
+- PostgreSQL.
+- Git.
 
-When linking, the application checks personal-data conflicts. For different names and/or phone numbers, the reviewer can select which record's values to retain and confirm that the records belong to the same person. The action and the chosen sources are recorded in `EmployeeHistory`. Other conflicting personal data may still require manual resolution before linking.
-
-### Permissions
-
-Manage groups and permissions in **Django Admin → Groups**. Authorization is based on assigned permissions, including those inherited from groups; group names are configurable. Navigation, action buttons, and direct requests use consistent permission checks.
-
-- **Superusers** manage permission groups and review registration and employee requests.
-- **Operators** can see all inspections and create, assign, start, interrupt, resume, complete or cancel them when granted the corresponding permissions. They can record progress for an assigned employee without a login.
-- **Employees** can see assigned inspections when granted viewing access. Starting/resuming, interrupting and completing assigned work require the corresponding permissions.
-
-To allow visibility across all inspections, grant `inspections.view_all_inspections` alongside `inspections.view_inspection`. Grant each action permission according to the user's responsibilities.
-
-### Inspection validity and history
-
-A successful periodic, extraordinary or repeat inspection after repair establishes a validity date using the equipment-specific interval and the local completion date. A failed inspection or repair alone does not renew validity. The activity details show recorded history, including changes to assigned employees, results and cancellation reasons. Earlier activities may have no recorded event history. Physical laboratory intake and handover are not yet tracked as a separate stay.
-
-### REST API
-
-The initial Django REST Framework implementation includes EquipmentType operations, JWT and session authentication, and Swagger/OpenAPI documentation (`/api/docs/`). The token endpoint is `/api/token/`. Further endpoints and permission coverage are under development.
-
-## Local setup
-
-Use Python 3.12 or newer and install the dependencies listed in [requirements.txt](requirements.txt). The current development workflow uses PostgreSQL; consult the Django settings and local environment configuration for the database connection details. Do not assume an SQLite default without checking the settings in the version you are running.
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/SNikolov100/control-measurements.git
 cd control-measurements
+```
+
+### 2. Create a virtual environment
+
+```bash
 python -m venv .venv
 ```
 
-Activate the environment with `./.venv/Scripts/Activate.ps1` in Windows PowerShell (or `.venv\Scripts\activate.bat` in Command Prompt), or `source .venv/bin/activate` on Linux/macOS.
+Activate the virtual environment.
+
+Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+Windows Command Prompt:
+
+```cmd
+.venv\Scripts\activate.bat
+```
+
+Linux or macOS:
+
+```bash
+source .venv/bin/activate
+```
+
+### 3. Install dependencies
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-Copy `.env.example` to `.env` where the example file is available, generate a unique secret key, and configure the environment values required by the current settings (including database and email settings as applicable). Do not commit `.env` or secrets.
+### 4. Configure environment variables
+
+Copy `.env.example` to `.env` and configure the required environment variables.
+
+Generate a unique Django secret key:
 
 ```bash
 python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
 ```
 
-A typical local configuration includes:
+Example local configuration:
 
 ```dotenv
 DJANGO_SECRET_KEY=replace-with-your-generated-secret-key
 DJANGO_DEBUG=True
 DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
+
+DB_NAME=control_measurements
+DB_USER=your_database_user
+DB_PASSWORD=your_database_password
+DB_HOST=localhost
+DB_PORT=5432
+
+EMAIL_MODE=console
 ```
 
-**Migration baseline:** During development, the initial migration files were regenerated and the legacy development database was retired. Set up a **fresh database** for the current migration history; do not attempt to upgrade the old development database using these files. Ensure the database exists and is correctly configured before running migrations.
+Use `.env.example` for additional email configuration options.
 
-Apply migrations, create the initial superuser, and run the server:
+Never commit environment files, passwords, API keys, or other secrets to the repository.
+
+### 5. Prepare the database
+
+Create a PostgreSQL database and configure the connection parameters in `.env`.
+
+**Migration notice:** The project uses a revised migration baseline. A fresh database is recommended for new installations. Existing databases from earlier development versions require a reviewed migration procedure and a verified backup before upgrading.
+
+### 6. Apply migrations
 
 ```bash
-python -m django migrate --settings=Control_measurements.settings
-python -m django createsuperuser --settings=Control_measurements.settings
-python -m django runserver --settings=Control_measurements.settings
+python manage.py migrate
 ```
 
-Open the [application](http://127.0.0.1:8000/) or [Django Admin](http://127.0.0.1:8000/admin/). Use the superuser to configure groups and their permissions.
+### 7. Create a superuser
 
-## Testing and verification
+```bash
+python manage.py createsuperuser
+```
 
-Run Django's system checks:
+### 8. Run the development server
+
+```bash
+python manage.py runserver
+```
+
+The application is available at:
+
+| Resource | URL |
+| --- | --- |
+| Application | http://127.0.0.1:8000/ |
+| Django Administration | http://127.0.0.1:8000/admin/ |
+| Swagger API Documentation | http://127.0.0.1:8000/api/docs/ |
+| OpenAPI Schema | http://127.0.0.1:8000/api/schema/ |
+
+Use Django Administration to configure groups and permissions according to the required user roles.
+
+## Testing and Verification
+
+Run Django system checks:
 
 ```bash
 python manage.py check
 ```
 
-Run the test suite when appropriate:
+Check for missing migrations:
 
 ```bash
-python -m django test --settings=Control_measurements.settings
+python manage.py makemigrations --check --dry-run
 ```
 
-Manual checks carried out during development include employee CREATE/EDIT/LINK, linking with name and phone conflicts, and the employee list's search, filtering, and pagination. `EmployeeHistory` was also inspected after linking to verify that the selected sources were logged. Manual checks also cover interruption/resumption, activity history, assignment changes, validity and direct URL access (403 without permission, 404 for inaccessible inspections). These manual checks do **not** replace a full automated regression run.
+Run the available automated tests:
 
-For a permission check, use a regular account with only equipment-type viewing access. The list should open with Add, Edit, and Delete hidden. Grant the equipment-type change permission and reload to verify that Edit appears. Remove it and verify that the direct edit URL returns HTTP 403.
+```bash
+python manage.py test
+```
+
+Manual functional verification is performed during development. Comprehensive automated regression testing is planned.
 
 ## Documentation
 
-- Workflow overview ([English](docs/WORKFLOW_EN.md) · [Български](docs/WORKFLOW_BG.md))
-- Application guide ([English](docs/WORKFLOW_GUIDE_EN.md) · [Български](docs/WORKFLOW_GUIDE_BG.md))
+### Application Documentation
+
+- Workflow overview: [English](docs/WORKFLOW_EN.md) | [Български](docs/WORKFLOW_BG.md)
+- Application guide: [English](docs/WORKFLOW_GUIDE_EN.md) | [Български](docs/WORKFLOW_GUIDE_BG.md)
+
+
+### Technical Documentation
+
+- [Project Architecture](docs/ARCHITECTURE.md)
+- [Database Schema and Relationships](docs/DATABASE_SCHEMA.md)
+- [Permissions and Access Control](docs/PERMISSIONS.md)
+
+### Version History
+
 - [Changelog](CHANGELOG.md)
 
 ## License

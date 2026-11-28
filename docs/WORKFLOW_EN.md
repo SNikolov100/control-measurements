@@ -1,5 +1,7 @@
 # Typical Operational Workflow
 
+> Българска версия: [WORKFLOW_BG.md](WORKFLOW_BG.md)
+
 This document describes the general operational logic of the  
 **Control Measurements** application.
 
@@ -9,32 +11,30 @@ equipment, employees and activities.
 ---
 ## Important Equipment Status Rule
 
-> Registering equipment does not mean that the equipment is physically
-> present at our facility.
+Three independent facts describe an equipment item:
 
-Equipment that exists in the register but remains physically located
-at the customer site will normally have the **In Service**
-(`in_service`) status.
+| Information | Meaning |
+| --- | --- |
+| Technical status | Whether equipment is in service, awaiting inspection, under repair, etc. |
+| Laboratory stay | Physical receipt and handover, recorded separately in `EquipmentLabStay`. An open stay means the item is in the laboratory. |
+| Activity status | Pending, in progress, interrupted, completed or cancelled inspection or repair. |
 
-The equipment should move to **Waiting for Inspection** only after:
+Registering equipment does not record physical receipt. An item with `in_service` may be inside or outside the laboratory. Creating or completing an activity does not open or close a laboratory stay.
 
-1. the equipment has been physically delivered to our facility;
-2. the operator has found or registered it in the system;
-3. a new activity has been created for it.
+**Current development scope (2026-11-28):** the laboratory-stay model, activity eligibility checks and lifecycle operations are implemented. Dedicated receipt and handover services and screens are planned; the stay must already exist before an activity can be created. Developers have verified stays using controlled ORM operations in a development database, not a production operator workflow.
 
-Detailed instructions for preparing and verifying test data are
-available in [WORKFLOW_GUIDE_EN.md](WORKFLOW_GUIDE_EN.md).
+See the [practical guide](WORKFLOW_GUIDE_EN.md) and [access permissions](PERMISSIONS.md).
 
 ---
+
 ## 1. Employees and Specialties
 
-The system contains the employees who may participate in inspection,
-inspection and repair activities.
+The system contains the employees who may participate in inspection and repair activities.
 
 Each employee may be qualified in one or more specialties.
 
 When employees are assigned to an activity, the application offers only
-employees who have the specialty required for that particular activity.
+eligible employees with the specialty required for that particular activity.
 
 A single employee or a team of several employees may be assigned to an
 activity.
@@ -64,12 +64,12 @@ records and user profiles.
 ### Registration and Linking an Account to an Employee
 
 1. A person registers with an email address and password; a username is optional.
-2. The applicable email confirmation and administrative registration review take place.
+2. The administrator approves the registration; the user then confirms the email address.
 3. Once approved, the user completes the required personal profile information.
 4. An administrator reviews the employee request (`EmployeeRequest`).
 5. `CREATE` creates an employee record; `LINK` connects the account
    to an existing employee who has no account.
-6. On approval, the administrator may select an existing permission group.
+6. On employee approval, the administrator must select a valid permission group.
 
 During `LINK`, the system compares existing personal information.
 When names or phone numbers differ, the administrator chooses which
@@ -106,27 +106,15 @@ Multiple equipment records may belong to the same customer site.
 
 ## 3. Receiving Previously Registered Equipment
 
-When equipment is delivered, the operator first checks whether it
-already exists in the equipment register.
+When equipment is delivered, the operator identifies the existing record:
 
-If the equipment was registered during a previous visit:
+1. Find the customer and the correct customer site.
+2. Find the equipment by its name/type, serial number, inventory number or other available identification. Use the existing equipment registry search; dedicated search and filters within the customer view are planned.
+3. Verify its identification and technical information.
+4. Record physical receipt by opening a laboratory stay (planned Intake operation). In the current development version, the stay must be prepared by a developer for testing.
+5. Register the required activity if the equipment is eligible.
 
-1. Find the customer.
-2. Open the appropriate customer site.
-3. Find the equipment by its registration, serial or other identification number.
-4. Verify that the equipment information is still correct.
-5. Create a new activity for the equipment.
-
-Before being physically received, the equipment will normally have the
-status **In Service** (`in_service`).
-
-This status means that the equipment exists in the register but is
-currently located at the customer site and has not been delivered for
-the current inspection.
-
-After a new activity is created, the equipment moves to a state
-indicating that it has been physically received and is waiting for
-inspection.
+Only one stay may be open for the same equipment. A previous closed stay and all its activities remain part of its history. Recording receipt does not itself change the technical status or renew validity.
 
 ---
 
@@ -157,16 +145,16 @@ After selecting the appropriate type, the operator:
 5. Enters the serial, registration or other identification number.
 6. Enters the remaining available information.
 7. Saves the equipment.
-8. Creates a new activity for it.
+8. Records physical receipt in a laboratory stay (planned Intake operation).
+9. Creates a new activity only when an open stay exists.
 
 Creating the equipment only adds it to the register.
 
-Creating the activity indicates that the equipment has physically
-arrived and is waiting to be processed.
+Creating an activity requires an existing open stay; it is not a receipt operation. The dedicated Intake interface is not yet available.
 
 After the activity is created successfully, the operator returns to the
 equipment list for the current customer site so that the next device
-from the same delivery can be processed.
+from the same delivery can be processed when the required stay exists.
 
 ---
 
@@ -180,19 +168,20 @@ created, for example:
 - repair;
 - repeat inspection after repair.
 
+The allowed types depend on the current technical status: `in_service` permits periodic, extraordinary or repair; `under_repair` permits repair; `waiting_reinspection` permits repeat inspection. Other statuses do not permit registration. The `New activity` button and equipment registry filter also require an open stay and no unfinished activity (pending, in progress or interrupted). Server-side checks remain authoritative.
+
 The normal process is:
 
-1. Create an activity for the specific equipment.
+1. Confirm that the equipment has an open stay and no unfinished activity. Use `New activity` when available.
 2. Determine the required specialty.
 3. Assign one employee or a team.
 4. The employee list is filtered according to the required specialty.
-5. Start the activity.
+5. Start the activity only when all assigned employees are active, qualified and free.
 
 Starting the activity means that work on the equipment has actually
 begun.
 
-After assigning, starting, completing or cancelling an activity, the
-operator is returned to the common activities list.
+After assigning, starting, interrupting, resuming, completing or cancelling an activity, the preferred destination is the common activities list, subject to permissions.
 
 ---
 
@@ -204,7 +193,7 @@ operator is returned to the common activities list.
 - `Cancel` requires a reason. Open `Details` → `Activity history` to view events, actors, status transitions, assignment snapshots and results. Older activities may have no recorded history.
 - A successful periodic, extraordinary or repeat inspection after repair sets `Valid until` using the local completion date and equipment-specific interval. A repair or unsuccessful result does not renew validity. Validity does not establish physical handover or current fitness.
 
-**Current scope:** receiving and returning describe the operational workflow; a separate laboratory-stay register is planned, not yet implemented.
+Cancellation restores the previous technical status, records a reason, and releases the team if work was running. It does not close the stay or change previous validity. If work started, cancellation records its end time.
 
 ## 6. Completing an Inspection
 
@@ -216,8 +205,8 @@ When the result is successful:
 
 1. Complete the activity as successful.
 2. Store the result in the activity history.
-3. Move the equipment to the state determined by the workflow.
-4. After it is returned to the customer, the equipment is considered to be in service again.
+3. Set the technical status to `in_service` and calculate `Valid until` from the local completion date and equipment-specific interval.
+4. Keep the laboratory stay open until a separate physical handover is recorded.
 
 ### Unsuccessful Result
 
@@ -227,7 +216,7 @@ When the result is unsuccessful:
 2. Store the result in the activity history.
 3. Mark the equipment as requiring repair.
 4. Find it through the **Under Repair** (`under_repair`) filter.
-5. Create a repair activity for the equipment.
+5. Create a repair activity within the open stay if repair is required. The previous validity date is retained, but it does not prove current fitness.
 
 ---
 
@@ -247,11 +236,10 @@ Successful completion of the repair means that the repair work has been
 performed. It does not automatically prove that the equipment now meets
 the inspection requirements.
 
-For this reason, a **Repeat Inspection After Repair** activity must be
-created after a successful repair.
+A successful repair sets `waiting_reinspection` and does not renew validity. A **Repeat Inspection After Repair** must then be registered in the same open stay.
 
 If the repair is unsuccessful, the result remains in the history and
-the equipment stays in a state corresponding to the unresolved problem.
+the equipment remains `under_repair`; a subsequent repair may be registered if appropriate.
 
 ---
 
@@ -276,20 +264,26 @@ for repair again.
 
 ## 9. Workflow Summary
 
-The typical operational workflow is:
+```mermaid
+flowchart TD
+    A[Identify or register equipment] --> B[Open laboratory stay: planned Intake]
+    B --> C[Register activity and assign team]
+    C --> D[Start work and record result]
+    D -->|Inspection passed| E[In service: renew validity]
+    D -->|Inspection failed| F[Under repair]
+    F --> G[Repair activity]
+    G -->|Failed| F
+    G -->|Passed| H[Waiting for reinspection]
+    H --> I[Repeat inspection]
+    I -->|Passed| E
+    I -->|Failed| F
+    E --> J[Physical handover: planned Handover]
+```
 
-1. Register employees and their specialties; where needed, register an account and complete `CREATE`/`LINK`.
-2. Select or create a customer.
-3. Select or create a customer site.
-4. Select the primary contact person.
-5. Search for the delivered equipment.
-6. Register the equipment if it does not already exist.
-7. Create a new activity.
-8. Move the equipment to the “Waiting for Inspection” state.
-9. Assign a qualified employee or team.
-10. Start the activity.
-11. Complete it with a successful or unsuccessful result.
-12. Create a repair activity when necessary.
-13. Perform a repeat inspection after a successful repair.
-14. Preserve state changes and results in the history.
-15. Return successfully inspected equipment to normal service.
+The diagram shows a typical inspection/repair route. Interrupting and resuming work or cancelling an activity does not end the stay. A later visit creates another stay without losing earlier history or validity.
+
+**Planned handover:** record the actual return time and responsible user; deal with unfinished work explicitly, retain its history and preserve previous validity. Returning equipment at the customer's request is a separate workflow, not an automatic consequence of completing or cancelling an activity. Dedicated services and screens are not yet implemented.
+
+**Planned reporting:** overdue equipment outside the laboratory is distinguished from internal workload; notifications and scrapping/archiving workflows are still planned.
+
+For current operating instructions see [Application Workflow Guide](WORKFLOW_GUIDE_EN.md).

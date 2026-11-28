@@ -1,57 +1,153 @@
 # Changelog
 
+All notable changes to Control Measurements will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
 ## [Unreleased]
 
 ### Added
 
-- Initial DRF EquipmentType API, JWT/session authentication and Swagger/OpenAPI documentation.
-- Inspection interruption and resumption, with all assigned employees required to be free before starting or resuming.
-- Inspection activity history for registration, assignment changes, start, interruption, resumption, completion and cancellation; actor and employee snapshots are recorded separately.
-- Historical validity dates for successful qualifying inspections and current validity in equipment views.
-- Activity history in the detail page, Interrupted filter/status badge, and sticky main navigation.
-- Explicit interruption permission for Operator and Employee, with object-level access restrictions.
-
-- Introduced `Person` as the shared source of personal information for employees and associated user accounts.
-- Added employee-request review actions to create an employee or link an approved account to an existing employee, with group selection.
-- Added conflict-resolution choices during LINK: reviewers can choose the source for names and phone numbers independently, with explicit identity confirmation for differing names.
-- Recorded LINK decisions, including selected name and phone sources, in `EmployeeHistory`.
-- Expanded the employee list with position, user permission groups, active status, combined specialty/active filters, and search/pagination that preserve applicable filters.
-- Added registration email confirmation and administrative reconsideration workflows. Reconsideration preserves registration status history and the previously rejected employee request when a new pending request is created.
-- Added public About and Contacts pages.
-- Added separate permissions for inspection creation, assignment, start, completion, cancellation, and access to all inspections.
-- Added automated checks for permission changes, direct request authorization, inspection assignments, and employee linking in earlier development work; a complete regression run has not been confirmed for this update.
+- Equipment laboratory stay tracking, including physical receipt and handover timestamps and responsible users.
+- Database constraints preventing multiple open laboratory stays for the same equipment, invalid handover dates, and inconsistent handover information.
+- Inspection activity history covering registration, employee assignment, start, interruption, resumption, completion, and cancellation.
+- Historical inspection validity dates and current equipment validity tracking across laboratory stays.
+- Inspection interruption and resumption workflows.
+- Employee workload management and protection against simultaneous active assignments.
+- New activity filter in the equipment registry.
+- EquipmentType REST API with list, create, and detail operations.
+- JWT and session-based API authentication.
+- Interactive Swagger documentation and OpenAPI schema generation.
+- `Person` as the shared source of personal information for employees and associated user accounts.
+- User registration, administrative approval, and email verification with token expiration and rate limiting.
+- Mailjet SMTP integration for email notifications.
+- Employee request approval and account-to-employee linking workflows.
+- Administrative reconsideration of rejected registrations and employee requests, with preserved history.
+- Independent name and phone conflict resolution during employee linking, including identity confirmation and decision history.
+- Combined specialty and active-status filters in the employee registry.
+- Public About and Contacts pages.
 
 ### Changed
 
-- Employee availability is based on active (`IN_PROGRESS`) activities; interruption releases the assigned team. Reassignment is permitted for pending or interrupted activities.
-- Inspection validity uses the equipment-specific interval and local completion date; a failed inspection or repair alone does not renew validity.
-
-- Made `Employee.person` required. Exposed `Employee.full_name`, `Employee.phone`, and `Employee.email` as read-only properties backed by `Person`.
-- Updated employee CREATE, EDIT, and LINK workflows to work with the shared `Person` record and to retain relevant personal and employment information.
-- Centralized route permissions so navigation, action buttons, and middleware apply consistent access rules. Group permissions are maintained through Django Admin.
-- Scoped inspections to assigned employees unless a user has permission to see all inspections. Operators with the appropriate permissions can start and finish work for employees without accounts.
-- Allowed company and system settings to be viewed with read-only access while requiring change permissions to save them.
-- Updated registration/profile screens and displayed the signed-in username in navigation.
-- Adopted a new development migration baseline after retiring the legacy database; regenerated initial migrations and retained the new `employees` follow-up migrations.
-
-### Fixed
-
-- Allowed a reviewer to resolve a LINK with a name conflict, a phone conflict, or both, rather than requiring manual edits solely to resolve differing phone numbers.
-- Made employee searching case-insensitive for Cyrillic text on SQLite in the earlier implementation.
-- Hid unauthorized actions and returned users to Home when they could save a change but could not open the usual destination.
+- Refactored the equipment inspection architecture to associate activities with laboratory stays.
+- Separated physical equipment location from technical equipment status.
+- Updated inspection services, forms, views, selectors, and templates to support the laboratory stay architecture.
+- Updated inspection lifecycle operations to use transactional locking of related records.
+- Restricted activity registration to equipment with an open laboratory stay and no existing unfinished activity.
+- Updated activity availability checks throughout the equipment registry, equipment details, and customer site pages.
+- Changed employee availability to depend on actively running activities.
+- Released assigned employees when an activity is interrupted, completed, or cancelled.
+- Allowed employee reassignment while an activity is pending or interrupted.
+- Reset the activity start timestamp when an interrupted activity is resumed.
+- Calculated inspection validity using the equipment-specific interval and the local completion date of a successful qualifying inspection.
+- Preserved historical validity when an inspection fails, a repair is completed, or an activity is cancelled.
+- Made the relationship between `Employee` and `Person` mandatory.
+- Updated employee creation, editing, and account linking to use shared personal records.
+- Migrated the development database from SQLite to PostgreSQL.
+- Established a revised development migration baseline.
+- Improved frontend asset organization and reusable interface components.
+- Updated registration and profile screens.
+- Improved project documentation and inspection lifecycle descriptions.
 
 ### Removed
 
-- Standalone calibration activity type; calibration is treated as part of an inspection. The development migration converts the existing completed calibration test records to periodic inspections.
+- Direct equipment reference from the `Inspection` model, replaced by the laboratory stay relationship.
+- Physical receipt timestamp from the `Inspection` model, now maintained by `EquipmentLabStay`.
+- Standalone calibration activity type; calibration is treated as part of an inspection.
+- Duplicate stored employee name, phone, and email fields.
+- Automatic profile creation through Django signals.
+- Obsolete development migrations superseded by the revised migration baseline.
+- Deprecated frontend stylesheets.
 
-- Duplicate stored employee name, phone, and email fields; their values now come from `Person`.
-- Obsolete development migration files superseded by the new baseline. The old database is not intended for migration using the current history.
-- Automatic profile creation through Django signals. Approved users complete their profiles through the application.
+### Fixed
 
-## Earlier development
+- Prevented the registration of activities against closed laboratory stays.
+- Prevented multiple unfinished activities for the same equipment through the activity registration service.
+- Prevented the New activity action from appearing when an unfinished activity already exists.
+- Prevented direct access to the activity creation form when equipment is outside the laboratory or already has an unfinished activity.
+- Preserved inspection validity across equipment handover and subsequent laboratory stays.
+- Restored the previous technical equipment status when an activity is cancelled.
+- Corrected employee linking behavior when names, phone numbers, or both require conflict resolution.
+- Improved case-insensitive employee searching for Cyrillic text in the earlier SQLite implementation.
+- Corrected navigation behavior when users can perform an operation but cannot access its usual destination.
 
-- Added company and system settings, reusable models and mixins, and Bulgarian and English localization infrastructure.
-- Added customer, site, and contact management, along with employee records, photos, and specialty assignment.
-- Added the equipment register, equipment types, images, and equipment-type defaults for inspection intervals and expected durations. Enforced uniqueness for supplied inventory numbers and kept the customer site and equipment type fixed in standard editing.
-- Added activity creation, assignment, start, completion, cancellation, and status history. Applied equipment status and employee qualification checks and defined transitions for repairs and reinspections.
-- Added shared navigation, confirmation pages, a custom 404 page, reusable form fields and status badges, and a single stylesheet. Configured WhiteNoise and cached template loading for production settings.
+### Security
+
+- Centralized route-level permission checks across navigation, views, middleware, and templates.
+- Introduced separate permissions for inspection creation, assignment, start, interruption, completion, cancellation, and access to all inspections.
+- Restricted inspection access to assigned employees unless broader access is explicitly granted.
+- Restricted application access according to registration approval, email verification, profile completion, and employee approval status.
+- Allowed authorized operators to perform inspection operations on behalf of employees without user accounts.
+- Restricted modification of company and system settings to users with the appropriate permissions.
+
+### Migration Notes
+
+- The revised development migration baseline is not intended to be applied directly to databases using the retired migration history.
+- The laboratory stay migration requires existing inspection records to be addressed before the new relationship becomes mandatory.
+- Migration `inspections.0006` aborts when existing inspection records are detected, preventing unintended loss of inspection data.
+- Existing databases require a verified backup and a reviewed migration procedure before upgrading.
+
+## [1.0.0] - 2026-10-26
+
+### Added
+
+- First complete functional version of the application.
+- Project documentation and application usage guides.
+
+### Changed
+
+- Consolidated the existing customer, employee, equipment, and inspection management functionality.
+- Improved project documentation for the first major version.
+
+## [0.3.0-interface] - 2026-10-25
+
+### Added
+
+- Shared application interface components.
+- Search functionality across management views.
+- Pagination for record lists.
+- Slug-based URLs for application objects.
+
+### Changed
+
+- Improved consistency between application pages.
+- Updated project documentation following the Python refactoring stage.
+
+## [0.2.0-refactored] - 2026-10-24
+
+### Added
+
+- Reusable form and view components.
+- Shared model behavior and supporting abstractions.
+
+### Changed
+
+- Refactored common forms, views, and model logic.
+- Reduced duplication across application modules.
+- Improved code organization and maintainability.
+
+## [0.1.0-functional] - 2026-10-23
+
+### Added
+
+- Initial Django project structure and core application models.
+- Company and system settings.
+- Customer, customer site, and contact management.
+- Employee registry, specialties, and employee history.
+- Equipment registry and equipment status history.
+- Equipment type management.
+- Inspection and repair workflows.
+- Employee assignment to activities.
+- Activity start, completion, and cancellation.
+- Equipment technical status transitions.
+- Application navigation and management interfaces.
+
+---
+
+## Version Links
+
+[Unreleased]: https://github.com/SNikolov100/control-measurements/compare/v1.0.0...feature/rest-api
+[1.0.0]: https://github.com/SNikolov100/control-measurements/compare/v0.3.0-interface...v1.0.0
+[0.3.0-interface]: https://github.com/SNikolov100/control-measurements/compare/v0.2.0-refactored...v0.3.0-interface
+[0.2.0-refactored]: https://github.com/SNikolov100/control-measurements/compare/v0.1.0-functional...v0.2.0-refactored
+[0.1.0-functional]: https://github.com/SNikolov100/control-measurements/tree/v0.1.0-functional
