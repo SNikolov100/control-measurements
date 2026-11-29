@@ -31,6 +31,10 @@ The project is developed as a practical software solution for laboratories perfo
 - Employee assignment and workload management.
 - Activity registration, interruption, resumption, completion, and cancellation.
 - Equipment laboratory stay tracking.
+- Individual and group equipment intake.
+- Customer-site equipment selection, search, and availability filtering.
+- Bulk activity configuration and intake result reporting.
+- Partial-success processing with independent transactions per equipment item.
 - Inspection validity calculation and tracking.
 - Equipment status and activity history.
 - Search, filtering, and pagination.
@@ -58,9 +62,18 @@ The project is developed as a practical software solution for laboratories perfo
 
 The project is under active development.
 
-The core management features, inspection workflows, laboratory stay data model, and initial REST API are implemented.
+The core management features, inspection workflows,
+laboratory stay architecture, equipment intake workflow,
+and initial REST API are implemented.
 
-Dedicated laboratory intake and handover interfaces, advanced reporting, notifications, additional API endpoints, asynchronous processing, and comprehensive automated testing are planned or under development.
+Equipment intake supports individual and group receipt,
+customer-site selection, activity configuration,
+transactional processing, and partial-success reporting.
+
+Dedicated laboratory handover, laboratory dashboard,
+advanced reporting, notifications, additional API endpoints,
+asynchronous processing, and comprehensive automated
+testing are planned or under development.
 
 ## Installation and Local Setup
 

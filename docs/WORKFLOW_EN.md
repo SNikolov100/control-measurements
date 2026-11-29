@@ -21,7 +21,14 @@ Three independent facts describe an equipment item:
 
 Registering equipment does not record physical receipt. An item with `in_service` may be inside or outside the laboratory. Creating or completing an activity does not open or close a laboratory stay.
 
-**Current development scope (2026-11-28):** the laboratory-stay model, activity eligibility checks and lifecycle operations are implemented. Dedicated receipt and handover services and screens are planned; the stay must already exist before an activity can be created. Developers have verified stays using controlled ORM operations in a development database, not a production operator workflow.
+**Current development scope (2026-11-29):** the laboratory stay model, activity eligibility checks, activity lifecycle,
+and dedicated equipment intake workflow are implemented.
+
+Operators can receive individual or multiple equipment items through the application interface.
+
+Successful intake creates a laboratory stay, an initial activity, and the corresponding history records.
+
+The dedicated physical handover workflow remains planned.
 
 See the [practical guide](WORKFLOW_GUIDE_EN.md) and [access permissions](PERMISSIONS.md).
 
@@ -106,15 +113,99 @@ Multiple equipment records may belong to the same customer site.
 
 ## 3. Receiving Previously Registered Equipment
 
-When equipment is delivered, the operator identifies the existing record:
+Equipment intake can be started from:
 
-1. Find the customer and the correct customer site.
-2. Find the equipment by its name/type, serial number, inventory number or other available identification. Use the existing equipment registry search; dedicated search and filters within the customer view are planned.
-3. Verify its identification and technical information.
-4. Record physical receipt by opening a laboratory stay (planned Intake operation). In the current development version, the stay must be prepared by a developer for testing.
-5. Register the required activity if the equipment is eligible.
+- Laboratory → Equipment intake;
+- the customer detail page;
+- the customer-site detail page.
 
-Only one stay may be open for the same equipment. A previous closed stay and all its activities remain part of its history. Recording receipt does not itself change the technical status or renew validity.
+### 3.1. Customer and Customer Site Selection
+
+The operator selects an active customer and an active
+customer site.
+
+If the customer has only one active site, it is
+selected automatically.
+
+Each intake batch contains equipment belonging
+to a single customer site.
+
+### 3.2. Equipment Selection
+
+The operator:
+
+1. Finds equipment by type, model, serial number,
+   or inventory number.
+2. Uses availability and eligibility filters.
+3. Marks the physically delivered equipment.
+4. Adds the marked items to the current selection.
+
+The selection is preserved in the session when
+searching or changing filters.
+
+Equipment with an open laboratory stay, unfinished
+activity, inactive record, or incompatible technical
+status is not eligible for intake.
+
+### 3.3. Activity Configuration
+
+An initial activity must be selected for every item.
+
+The operator can configure activities individually
+or apply a bulk activity to all eligible items.
+
+The following notes can be entered:
+
+- common intake notes;
+- equipment-specific laboratory stay notes;
+- individual activity notes.
+
+A repair description is mandatory for repair activities.
+
+### 3.4. Review and Confirmation
+
+Before confirmation, the operator reviews the selected
+equipment, activities, and notes.
+
+For every successfully received item, the system:
+
+- creates an open EquipmentLabStay;
+- registers an initial activity with pending status;
+- updates the technical status according to the activity;
+- records the corresponding history.
+
+A common receipt timestamp and responsible user
+are used for the batch.
+
+Each equipment item is processed in a separate
+atomic transaction.
+
+Intake does not renew equipment validity.
+
+### 3.5. Intake Result Report
+
+After processing, the operator receives a report
+containing the result for each equipment item:
+
+| Result | Meaning |
+| --- | --- |
+| Received | Equipment was successfully received. |
+| Rejected | Receipt was rejected due to a business rule. |
+| Unknown | The operation result could not be confirmed. |
+| Not processed | Equipment was not processed because intake was interrupted. |
+
+If an individual item is rejected, processing continues
+for the remaining eligible items.
+
+A database error interrupts further processing.
+Previously committed transactions are preserved.
+
+For an Unknown result, the operator must verify
+the actual equipment state before attempting
+receipt again.
+
+Previous laboratory stays, activities, and validity
+information remain part of the equipment history.
 
 ---
 
@@ -136,32 +227,32 @@ If the type does not exist:
 
 ### 4.2. Registering the Specific Equipment
 
-After selecting the appropriate type, the operator:
+If equipment does not exist in the register,
+the operator can register it using Add new equipment
+directly from the intake workflow.
 
-1. Opens the customer and the appropriate customer site.
-2. Selects the contact person or primary responsible person.
-3. Creates a new equipment record.
-4. Selects the equipment type.
-5. Enters the serial, registration or other identification number.
-6. Enters the remaining available information.
-7. Saves the equipment.
-8. Records physical receipt in a laboratory stay (planned Intake operation).
-9. Creates a new activity only when an open stay exists.
+After entering and saving the required information:
 
-Creating the equipment only adds it to the register.
+1. The equipment is registered in the system.
+2. It is automatically added to the current selection.
+3. The operator continues with initial activity configuration.
+4. Physical receipt is recorded after final confirmation.
 
-Creating an activity requires an existing open stay; it is not a receipt operation. The dedicated Intake interface is not yet available.
+Equipment registration does not represent physical receipt.
 
-After the activity is created successfully, the operator returns to the
-equipment list for the current customer site so that the next device
-from the same delivery can be processed when the required stay exists.
+If intake is abandoned before confirmation, the equipment
+remains registered without a laboratory stay or initial
+activity created by that intake.
+
+Registration additionally requires the
+equipment.add_equipment permission.
 
 ---
 
 ## 5. Preparing and Starting an Inspection
 
-After the equipment has been received, an appropriate activity is
-created, for example:
+During intake, an initial activity of the selected
+eligible type is automatically registered, for example:
 
 - periodic inspection;
 - extraordinary inspection;
@@ -172,7 +263,7 @@ The allowed types depend on the current technical status: `in_service` permits p
 
 The normal process is:
 
-1. Confirm that the equipment has an open stay and no unfinished activity. Use `New activity` when available.
+1. Select the pending initial activity created during intake. If a subsequent activity is required within the same open laboratory stay, use New activity when available.
 2. Determine the required specialty.
 3. Assign one employee or a team.
 4. The employee list is filtered according to the required specialty.
@@ -266,8 +357,9 @@ for repair again.
 
 ```mermaid
 flowchart TD
-    A[Identify or register equipment] --> B[Open laboratory stay: planned Intake]
-    B --> C[Register activity and assign team]
+    A[Identify or register equipment] --> B[Equipment intake]
+    B --> K[Laboratory stay and initial activity]
+    K --> C[Assign employees]
     C --> D[Start work and record result]
     D -->|Inspection passed| E[In service: renew validity]
     D -->|Inspection failed| F[Under repair]
@@ -278,6 +370,7 @@ flowchart TD
     I -->|Passed| E
     I -->|Failed| F
     E --> J[Physical handover: planned Handover]
+
 ```
 
 The diagram shows a typical inspection/repair route. Interrupting and resuming work or cancelling an activity does not end the stay. A later visit creates another stay without losing earlier history or validity.

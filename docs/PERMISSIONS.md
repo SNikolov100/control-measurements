@@ -1,6 +1,6 @@
 # Permissions and Access Control
 
-Control Measurements uses Django model permissions, custom inspection permissions and account access states. An administrator is a superuser; `Employee` and `Operator` are Django groups.
+Control Measurements uses Django model permissions, custom inspection and laboratory permissions and account access states. An administrator is a superuser; `Employee` and `Operator` are Django groups.
 
 ## Account access
 
@@ -41,9 +41,28 @@ Public routes and limited account setup routes are exceptions to the private-acc
 | Act for employees without accounts | — | — | Yes | Yes |
 | Approve registration / employee requests | — | — | — | Yes |
 | Manage users, groups and permissions | — | — | — | Yes |
-| Laboratory intake / handover (planned) | — | — | Yes | Yes |
+| Laboratory intake | — | — | Yes | Yes |
+| Laboratory handover (planned) | — | — | Yes | Yes |
 
 Activity permissions are subject to business-state and assignment checks. Equipment history visibility is not permission to operate on another employee's inspection.
+
+### Laboratory intake permission
+
+Physical equipment receipt requires the custom
+`equipment.receive_equipment` permission.
+
+The permission is intended for Operators and administrators.
+
+It is enforced through route permissions, navigation
+visibility, and the intake service layer.
+
+Registering new equipment during intake additionally
+requires `equipment.add_equipment`.
+
+Employee users without the intake permission cannot
+perform physical equipment receipt.
+
+The permission is assigned through Django administration.
 
 ## Enforcement
 

@@ -10,9 +10,18 @@ Control Measurements application.
 
 ## Main Workflow
 
-Initial Setup → Customer → Customer Site → Equipment → Laboratory stay → Activity → Employee → Result → History → Handover
+Initial Setup → Customer → Customer Site → Equipment →
+Intake → Activity → Employee → Result → History →
+Handover (planned)
 
-**Development scope (2026-11-28):** the laboratory-stay model and activity workflows are implemented. Dedicated Intake and Handover screens and services are still planned. Activity creation requires an existing open stay; the complete operator workflow from receipt to return cannot yet be performed through the interface. This guide distinguishes current operations from planned steps.
+**Development scope (2026-11-29):** the laboratory-stay
+model, activity lifecycle, and dedicated equipment
+intake workflow are implemented.
+
+Operators can receive individual or multiple equipment
+items through the application interface.
+
+The dedicated physical handover workflow remains planned.
 
 <details>
 <summary><strong>1. Initial System Setup</strong></summary>
@@ -113,12 +122,29 @@ Group membership does not bypass application permission checks.
 
 Start with a disposable development database and a registered equipment item with appropriate technical status (normally `in_service` for a new test item), no unfinished activity and no open stay. Do not interpret `in_service` as evidence of physical location.
 
-For activity tests a developer must first prepare an open `EquipmentLabStay` with the actual test equipment, receipt timestamp and responsible user. This is a controlled development-only ORM setup; it is not an operator action or a replacement for the future Intake service. Do not modify production records directly or clear existing inspection history to prepare test data.
+For standard functional testing, use
+`Laboratory` → `Equipment intake`.
+
+Successful intake automatically creates an open
+`EquipmentLabStay`, an initial activity, and the
+corresponding history records.
+
+Direct ORM preparation of a laboratory stay is
+permitted only in controlled development tests
+of a specific model or service.
+
+Do not modify production records directly or
+clear existing inspection history to prepare test data.
 
 A new stay is allowed after the preceding stay is closed. Closing a stay requires both handover timestamp and responsible user; the timestamp cannot precede receipt. For controlled model tests only, handover can be simulated after all test activities have ended. The complete handover operation remains planned.
 
 ### Test data checklist
-
+- [ ] Intake creates a laboratory stay and an initial activity with `pending` status.
+- [ ] Each equipment item is processed in a separate transaction during group intake.
+- [ ] Bulk activity configuration skips equipment for which the selected activity is not allowed.
+- [ ] Rejection of an individual item does not prevent processing of the remaining eligible items.
+- [ ] The intake report displays the result of each item.
+- [ ] Interrupted intake distinguishes `Unknown`from `Not processed`.
 - [ ] Equipment outside the laboratory has no open stay and no available `New activity` action, even if `in_service`.
 - [ ] A valid open stay with an eligible technical status and no unfinished activity enables `New activity` for an authorized user.
 - [ ] A second open stay or a second unfinished activity is rejected by the appropriate database or service checks.
@@ -147,19 +173,109 @@ These checks are manual development checks, not a completed automated suite.
 <summary><strong>4. Equipment Registration</strong></summary>
 
 1. Open the equipment list for the selected customer site.
-2. Check the site list and use the general equipment registry search (type/name, serial or inventory number, model, etc.) before creating a new record. Search and filters dedicated to the customer view are planned.
+2. Use the general equipment registry search or the customer-site search and filters in `Equipment intake` before creating a new record.
 3. Register the equipment if it does not already exist.
 4. Confirm the identification and technical information.
 5. Add an equipment image when available.
 6. Save the record. Registration does not open a laboratory stay.
+When a customer delivers multiple equipment items,
+use the group intake workflow.
+
+Unregistered equipment can be registered directly
+through `Add new equipment`, subject to permissions.
+
+The new equipment is automatically added to the
+current selection. Physical receipt is recorded
+only after final confirmation.
+
+If intake is abandoned before confirmation,
+the equipment remains registered in the system.
+</details>
+
+<details>
+<summary><strong>4A. Equipment Intake</strong></summary>
+
+### Step 1 — Customer and Site Selection
+
+1. Open `Laboratory` → `Equipment intake`.
+2. Select the customer.
+3. Select the customer site if more than one
+   active site exists.
+
+Intake can also be started using `Receive equipment`
+from the customer or customer-site detail page.
+
+### Step 2 — Equipment Selection
+
+1. Use the available search and filters.
+2. Mark the physically delivered equipment.
+3. Click `Add selected equipment`.
+4. Check the `Selected equipment` counter.
+5. Search for and add more equipment when necessary.
+
+The current selection is preserved when changing
+search criteria or filters.
+
+Use `Clear selection` to discard the current selection.
+
+Each intake batch contains equipment from a
+single customer site.
+
+### Step 3 — Activity Configuration
+
+1. Click `Configure activities`.
+2. Enter common intake notes when necessary.
+3. Select an initial activity for each equipment item.
+4. To configure multiple items, select a bulk activity
+   and click `Apply activity`.
+5. Review individual activities and notes.
+
+A repair description is required for repair activities.
+
+Bulk configuration applies only to equipment for
+which the selected activity is allowed.
+
+### Step 4 — Review and Confirmation
+
+1. Click `Review intake`.
+2. Review the customer, site, equipment, activities,
+   and notes.
+3. Click `Confirm intake`.
+
+Successful intake creates a laboratory stay and
+an initial pending activity.
+
+### Step 5 — Intake Result
+
+The `Intake result` page displays:
+
+- `Total` — total equipment count;
+- `Received` — successfully received;
+- `Rejected` — rejected;
+- `Not processed` — not processed;
+- `Unknown` — unconfirmed operation result.
+
+Review the reasons for unsuccessful results.
+
+For an `Unknown` result, verify the actual equipment
+state before attempting receipt again.
+
+To start the next operation, use:
+
+- `New intake for this site`;
+- `Select another site`;
+- `Select another customer`.
 
 </details>
 
 <details>
 <summary><strong>5. Activity Creation</strong></summary>
 
-1. Select the equipment and verify its identity.
-2. Confirm an open laboratory stay exists. If it does not, the current interface cannot receive the item; dedicated Intake is planned.
+1. Verify the equipment identification and the
+   initial activity created during intake.
+2. Before creating a subsequent activity, confirm
+   that an open laboratory stay exists and there
+   is no other unfinished activity.
 3. Use `New activity` from the equipment registry, equipment details or customer site when available. The equipment registry also has a `New activity` filter.
 4. Select an allowed type, enter the required information and save.
 5. After successful registration, the preferred destination is the current customer site, subject to permissions.

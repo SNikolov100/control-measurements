@@ -54,7 +54,7 @@ flowchart LR
     E -->|personal data and account link| A
     U -->|site equipment registration and queries| Q
     Q -->|customer site| U
-    Q -->|validity and unfinished activity queries| I
+    Q -->|intake, validity and unfinished activity queries| I
     I -->|stay and technical status| Q
     I -->|assignment and workload| E
     I -->|contact| U
@@ -73,8 +73,57 @@ Arrows show key functional dependencies, not database cardinalities or a complet
 | `core` | Shared components, specialties and settings |
 | `customers` | Customers, sites and contacts |
 | `employees` | Employees, qualifications and approval requests |
-| `equipment` | Equipment registry, types, status history and laboratory stays |
+| `equipment` | Equipment registry, types, status history, laboratory stays and intake workflows |
 | `inspections` | Inspections, repairs, assignments, validity and activity history |
 | `public` | Public information pages |
+
+## Laboratory intake architecture
+
+```mermaid
+flowchart TD
+    UI["Equipment intake interface"]
+    V["Intake views / forms / formsets"]
+    SS["Django session"]
+    B["receive_equipment_batch()"]
+    R["receive_equipment()"]
+    S["register_pending_inspection()"]
+    DB[("PostgreSQL")]
+    Report["Intake result report"]
+
+    UI --> V
+    V <-->|selection and configuration| SS
+    V -->|confirm| B
+    B -->|each equipment item| R
+
+    subgraph TX["Atomic transaction per item"]
+        R -->|lock equipment and create stay| DB
+        R --> S
+        S -->|activity, status and history| DB
+    end
+
+    B -->|batch result| V
+    V -->|store result| SS
+    V -->|redirect| Report
+    SS -->|result data| Report
+```
+
+The intake workflow uses Django sessions for temporary
+equipment selection, activity configuration and result reporting.
+
+Each equipment item is processed in an independent atomic
+transaction through `receive_equipment()`.
+
+The batch service requires autocommit mode and supports
+partial-success processing.
+
+Activity registration is delegated to the existing
+inspection service to avoid duplicating business rules
+and history handling.
+
+No separate intake batch database model is introduced.
+
+Future REST API endpoints should reuse the same
+domain services.
+
 
 [Database schema](DATABASE_SCHEMA.md) · [Permissions](PERMISSIONS.md) · [Workflow (EN)](WORKFLOW_EN.md) · [Работен процес (BG)](WORKFLOW_BG.md)

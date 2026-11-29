@@ -7,7 +7,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
-
+- Individual and group equipment intake workflows.
+- Customer and customer-site selection with automatic
+  selection when only one active site is available.
+- Equipment availability filtering, searching,
+  and session-based selection.
+- Registration of new equipment during intake.
+- Dynamic activity forms and bulk activity configuration.
+- Common and equipment-specific intake notes.
+- Independent transactional processing of each equipment item.
+- Partial-success intake reports with received, rejected,
+  unknown, and not-processed results.
+- Dedicated Laboratory navigation and direct intake
+  entry points from customer and customer-site pages.
 - Equipment laboratory stay tracking, including physical receipt and handover timestamps and responsible users.
 - Database constraints preventing multiple open laboratory stays for the same equipment, invalid handover dates, and inconsistent handover information.
 - Inspection activity history covering registration, employee assignment, start, interruption, resumption, completion, and cancellation.
@@ -29,6 +41,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Integrated physical equipment receipt with initial
+  activity registration and history tracking.
 - Refactored the equipment inspection architecture to associate activities with laboratory stays.
 - Separated physical equipment location from technical equipment status.
 - Updated inspection services, forms, views, selectors, and templates to support the laboratory stay architecture.
@@ -61,6 +75,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Prevented duplicate physical receipt of equipment with an existing open laboratory stay.
+- Prevented registration of repair activities without a repair description.
 - Prevented the registration of activities against closed laboratory stays.
 - Prevented multiple unfinished activities for the same equipment through the activity registration service.
 - Prevented the New activity action from appearing when an unfinished activity already exists.
@@ -73,6 +89,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Security
 
+- Introduced the dedicated `equipment.receive_equipment permission for laboratory intake operations.
 - Centralized route-level permission checks across navigation, views, middleware, and templates.
 - Introduced separate permissions for inspection creation, assignment, start, interruption, completion, cancellation, and access to all inspections.
 - Restricted inspection access to assigned employees unless broader access is explicitly granted.
@@ -82,6 +99,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Migration Notes
 
+- Migration `equipment.0003` introduces the custom laboratory intake permission.
+- Existing Operator groups must be granted `equipment.receive_equipment` through Django administration.
 - The revised development migration baseline is not intended to be applied directly to databases using the retired migration history.
 - The laboratory stay migration requires existing inspection records to be addressed before the new relationship becomes mandatory.
 - Migration `inspections.0006` aborts when existing inspection records are detected, preventing unintended loss of inspection data.
