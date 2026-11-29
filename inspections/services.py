@@ -120,6 +120,9 @@ def register_pending_inspection(inspection: Inspection, *, actor=None) -> Inspec
 
         raise ValidationError({'inspection_type': message})
 
+    if inspection.inspection_type == Inspection.InspectionType.REPAIR and not inspection.notes.strip():
+        raise ValidationError({'notes': translate('Describe the fault or the reason for opening the repair activity.')})
+
     previous_status = equipment.status
     inspection.previous_equipment_status = previous_status
 

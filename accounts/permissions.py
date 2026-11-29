@@ -46,6 +46,13 @@ VIEW_PERMISSIONS = {
     'core:specialty-create': 'core.add_specialty',
     'core:specialty-edit': 'core.change_specialty',
     'core:specialty-delete': 'core.delete_specialty',
+    'equipment:intake-customer': 'equipment.receive_equipment',
+    'equipment:intake-site': 'equipment.receive_equipment',
+    'equipment:intake-equipment': 'equipment.receive_equipment',
+    'equipment:intake-activities': 'equipment.receive_equipment',
+    'equipment:intake-review': 'equipment.receive_equipment',
+    'equipment:intake-equipment-create': 'equipment.receive_equipment',
+    'equipment:intake-result': 'equipment.receive_equipment',
 }
 
 SETTINGS_PERMISSIONS = {

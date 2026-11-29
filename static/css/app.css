@@ -2859,3 +2859,18 @@ textarea {font: inherit;}
     gap: 0.5rem;
     margin-top: 0;
 }
+
+/* Equipment intake */
+
+.intake-checkbox {
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    vertical-align: middle;
+    accent-color: var(--color-primary-700);
+    cursor: pointer;
+}
+
+.intake-checkbox:disabled {
+    cursor: not-allowed;
+}

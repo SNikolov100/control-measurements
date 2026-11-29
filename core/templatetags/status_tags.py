@@ -25,6 +25,10 @@ STATUS_PRESENTATION = {
     'no': {'css_class': 'status-neutral', 'icon': '•', 'default_label': translate('No')},
     'warning': {'css_class': 'status-warning', 'icon': '◷'},
     'neutral': {'css_class': 'status-neutral', 'icon': '•'},
+    'received': {'css_class': 'status-passed', 'icon': '✓', 'default_label': translate('Received')},
+    'rejected': {'css_class': 'status-failed', 'icon': '×', 'default_label': translate('Rejected')},
+    'not_processed': {'css_class': 'status-neutral', 'icon': '•', 'default_label': translate('Not processed')},
+    'unknown': {'css_class': 'status-warning', 'icon': '?', 'default_label': translate('Unknown')},
 }
 
 @register.inclusion_tag('components/status_badge.html')

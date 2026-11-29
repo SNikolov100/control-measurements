@@ -53,17 +53,20 @@
         </div>
 
         <div class="page-actions">
-            {% if_can_access 'customers:site-edit' %}<a
-                class="button"
-                href="{% url 'customers:site-edit' customer.slug site.slug %}"
-            >
+            {% if customer.is_active and site.is_active %}
+                {% if_can_access 'equipment:intake-equipment' %}
+                    <a class="button button-primary" href="{% url 'equipment:intake-equipment' site.pk %}">
+                        Receive equipment
+                    </a>
+                {% endif_can_access %}
+            {% endif %}
+            {% if_can_access 'customers:site-edit' %}
+                <a class="button" href="{% url 'customers:site-edit' customer.slug site.slug %}">
                 Edit site
             </a>{% endif_can_access %}
 
-            {% if_can_access 'customers:contact-create' %}<a
-                class="button button-primary"
-                href="{% url 'customers:contact-create' customer.slug site.slug %}"
-            >
+            {% if_can_access 'customers:contact-create' %}
+                <a class="button button-primary" href="{% url 'customers:contact-create' customer.slug site.slug %}">
                 Add responsible contact
             </a>{% endif_can_access %}
         </div>
@@ -471,32 +474,6 @@
                     </a>{% endif_can_access %}
                 </div>
             {% endif %}
-        </section>
-
-        <section class="workspace-section">
-            <div class="workspace-section-header">
-                <div>
-                    <h2 class="workspace-section-title">
-                        Equipment intake
-                    </h2>
-
-                    <p class="workspace-section-description">
-                        Future workspace for receiving several
-                        equipment items from one responsible contact.
-                    </p>
-                </div>
-            </div>
-
-            <div class="intake-placeholder">
-                <strong>
-                    Group intake will be added in a later stage.
-                </strong>
-
-                The operator will select one active responsible
-                contact, mark the delivered equipment items,
-                register missing equipment, and create activities
-                for the selected equipment.
-            </div>
         </section>
 
         <nav

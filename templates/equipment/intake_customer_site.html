@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Select customer site | Control Measurements
+{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <div>
+            <h1 class="page-title">
+                Equipment intake
+            </h1>
+
+            <p class="page-description">
+                Select the customer site.
+            </p>
+        </div>
+    </header>
+
+    <div class="form-layout">
+        <div class="form-container">
+
+            <section class="detail-card">
+                <div class="detail-card-header">
+                    <h2 class="detail-card-title">
+                        Selected customer
+                    </h2>
+                </div>
+
+                <dl class="detail-list">
+                    <dt>Customer</dt>
+                    <dd>{{ customer.company_name }}</dd>
+                </dl>
+            </section>
+
+            <section class="form-card">
+
+                {{ form.non_field_errors }}
+
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    {% include "components/form_field.html" with field=form.customer_site %}
+
+                    <div class="form-actions">
+                        <button
+                            class="button button-primary"
+                            type="submit"
+                        >
+                            Continue
+                        </button>
+
+                        <a
+                            class="button"
+                            href="{% url 'equipment:intake-customer' %}"
+                        >
+                            Change customer
+                        </a>
+                    </div>
+                </form>
+
+            </section>
+        </div>
+    </div>
+{% endblock %}

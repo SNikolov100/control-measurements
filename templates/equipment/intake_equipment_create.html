@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Register equipment | Control Measurements
+{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <div>
+            <h1 class="page-title">
+                Register equipment for intake
+            </h1>
+
+            <p class="page-description">
+                {{ customer.company_name }} —
+                {{ customer_site.name }}
+            </p>
+        </div>
+    </header>
+
+    <div class="form-layout">
+        <section class="form-card form-container">
+            <div class="form-card-header">
+                <h2 class="form-card-title">
+                    Equipment information
+                </h2>
+
+                <p class="form-card-description">
+                    The new equipment will be registered
+                    and added to the current intake selection.
+                </p>
+            </div>
+
+            {{ form.non_field_errors }}
+
+            <form
+                method="post"
+                enctype="multipart/form-data"
+                novalidate
+            >
+                {% csrf_token %}
+
+                {% include "equipment/includes/equipment_form_fields.html" %}
+
+                <div class="confirmation-panel">
+                    Equipment registration is permanent.
+                    Laboratory intake will be completed
+                    after confirmation.
+                </div>
+
+                <div class="form-actions">
+                    <button
+                        type="submit"
+                        class="button button-primary"
+                    >
+                        Save and select equipment
+                    </button>
+
+                    <a
+                        class="button"
+                        href="{% url 'equipment:intake-equipment' customer_site.pk %}"
+                    >
+                        Return without saving
+                    </a>
+                </div>
+            </form>
+        </section>
+    </div>
+{% endblock %}

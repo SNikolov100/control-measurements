@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% load status_tags %}
+
+{% block title %}
+    Configure activities | Control Measurements
+{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <div>
+            <h1 class="page-title">
+                Configure intake activities
+            </h1>
+
+            <p class="page-description">
+                {{ customer.company_name }} —
+                {{ customer_site.name }}
+            </p>
+        </div>
+
+        <div class="page-actions">
+            <a
+                class="button"
+                href="{% url 'equipment:intake-equipment' customer_site.pk %}"
+            >
+                Back to equipment selection
+            </a>
+        </div>
+    </header>
+
+    <section class="detail-card">
+        <p>
+            Selected equipment:
+            <strong>{{ selected_count }}</strong>
+        </p>
+    </section>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+
+        {{ formset.management_form }}
+        {{ formset.non_form_errors }}
+        <section class="form-card">
+            <div class="form-card-header">
+                <h2 class="form-card-title">
+                    Common intake information
+                </h2>
+            </div>
+
+            {{ common_notes_form.non_field_errors }}
+
+            {% include "components/form_field.html" with field=common_notes_form.common_notes %}
+        </section>
+        <section class="form-card">
+            <div class="form-card-header">
+                <h2 class="form-card-title">
+                    Set activity for multiple equipment items
+                </h2>
+            </div>
+
+            {{ bulk_activity_form.non_field_errors }}
+
+            {% include "components/form_field.html" with field=bulk_activity_form.inspection_type %}
+
+            <p>
+                The selected activity will be applied only
+                to equipment for which it is allowed.
+            </p>
+
+            <div class="form-actions">
+                <button
+                    type="submit"
+                    name="action"
+                    value="apply_bulk"
+                    class="button"
+                >
+                    Apply activity
+                </button>
+            </div>
+        </section>
+        {% for form in formset %}
+            <section class="form-card">
+                <div class="form-card-header">
+                    <h2 class="form-card-title">
+                        {{ form.equipment.equipment_type.name }}
+                    </h2>
+
+                    <p>
+                        Serial number:
+                        {{ form.equipment.serial_number }}
+                    </p>
+
+                    <p>
+                        Inventory number:
+                        {{ form.equipment.inventory_number|default:"-" }}
+                    </p>
+
+                    {% status_badge form.equipment.status form.equipment.get_status_display %}
+                </div>
+
+                {{ form.non_field_errors }}
+
+                {{ form.equipment_id.errors }}
+                {{ form.equipment_id }}
+
+                {% include "components/form_field.html" with field=form.inspection_type %}
+
+                {% include "components/form_field.html" with field=form.stay_notes %}
+
+                {% include "components/form_field.html" with field=form.inspection_notes %}
+            </section>
+        {% endfor %}
+
+        <div class="form-actions">
+            <button
+                type="submit"
+                name="action"
+                value="review"
+                class="button button-primary"
+            >
+                Review intake
+            </button>
+        </div>
+    </form>
+{% endblock %}

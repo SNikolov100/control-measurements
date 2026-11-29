@@ -45,17 +45,21 @@
         </div>
 
         <div class="page-actions">
-            {% if_can_access 'customers:edit' %}<a
-                class="button"
-                href="{% url 'customers:edit' customer.slug %}"
-            >
+            {% if customer.is_active %}
+                {% if_can_access 'equipment:intake-site' %}
+                    <a class="button button-primary" href="{% url 'equipment:intake-site' customer.pk %}">
+                        Receive equipment
+                    </a>
+                {% endif_can_access %}
+            {% endif %}
+
+            {% if_can_access 'customers:edit' %}
+                <a class="button" href="{% url 'customers:edit' customer.slug %}">
                 Edit customer
             </a>{% endif_can_access %}
 
-            {% if_can_access 'customers:site-create' %}<a
-                class="button button-primary"
-                href="{% url 'customers:site-create' customer.slug %}"
-            >
+            {% if_can_access 'customers:site-create' %}
+                <a class="button button-primary" href="{% url 'customers:site-create' customer.slug %}">
                 Add site
             </a>{% endif_can_access %}
         </div>

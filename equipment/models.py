@@ -295,6 +295,9 @@ class EquipmentLabStay(TimestampMixin):
         ordering = ('-received_at', '-pk')
         verbose_name = translate('Equipment lab stay')
         verbose_name_plural = translate('Equipment lab stays')
+        permissions = (
+            ('receive_equipment', translate('Can receive equipment')),
+        )
         constraints = [
             models.UniqueConstraint(
                 fields=['equipment'],

@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% load status_tags %}
+
+{% block title %}
+    Equipment intake | Control Measurements
+{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <div>
+            <h1 class="page-title">
+                Equipment intake
+            </h1>
+
+            <p class="page-description">
+                {{ customer.company_name }} —
+                {{ customer_site.name }}
+            </p>
+        </div>
+
+        <div class="page-actions">
+            {% if perms.equipment.add_equipment and not has_other_site_selection %}
+                <a
+                    class="button button-primary"
+                    href="{% url 'equipment:intake-equipment-create' customer_site.pk %}"
+                >
+                    Add new equipment
+                </a>
+            {% endif %}
+            <a
+                class="button"
+                href="{% url 'equipment:intake-site' customer.pk %}"
+            >
+                Change site
+            </a>
+
+            <a
+                class="button"
+                href="{% url 'equipment:intake-customer' %}"
+            >
+                Change customer
+            </a>
+        </div>
+    </header>
+
+    <section class="list-tools">
+        <div class="list-tools-header">
+            <div>
+                <h2 class="list-tools-title">
+                    Equipment search and filters
+                </h2>
+
+                <p class="list-tools-description">
+                    Search for equipment available for intake.
+                </p>
+            </div>
+        </div>
+
+        {% include "shared/search_form.html" with search_placeholder="Search equipment" %}
+        {% include "shared/quick_filters.html" with filters=status_filters current_filter=current_status_filter preserved_query=status_filter_query parameter_name="availability" aria_label="Equipment intake filters" only %}
+    </section>
+    <section class="detail-card">
+        <p>
+            Selected equipment:
+            <strong>{{ selected_count }}</strong>
+        </p>
+
+        {% if has_other_site_selection %}
+            <p>
+                You have selected equipment from another
+                customer site. Clear the previous selection
+                before starting a new intake.
+            </p>
+        {% endif %}
+
+        <div class="form-actions">
+            {% if selected_count and not has_other_site_selection %}
+                <a
+                    class="button button-primary"
+                    href="{% url 'equipment:intake-activities' customer_site.pk %}"
+                >
+                    Configure activities
+                </a>
+            {% endif %}
+
+            {% if selected_count or has_other_site_selection %}
+                <form method="post">
+                    {% csrf_token %}
+
+                    <button
+                        type="submit"
+                        name="action"
+                        value="clear"
+                        class="button"
+                    >
+                        Clear selection
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </section>
+    {% if equipment_items %}
+        <form method="post">
+        {% csrf_token %}
+        <section class="table-card">
+            <div class="table-scroll">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Select</th>
+                            <th>Equipment</th>
+                            <th>Model</th>
+                            <th>Serial number</th>
+                            <th>Inventory number</th>
+                            <th>Status</th>
+                            <th>Valid until</th>
+                            <th>Intake availability</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for equipment in equipment_items %}
+                            <tr>
+                                <td>
+                                    <input
+                                        type="checkbox"
+                                        class="intake-checkbox"
+                                        name="equipment_ids"
+                                        value="{{ equipment.pk }}"
+                                        aria-label="Select equipment {{ equipment.serial_number }}"
+                                        {% if equipment.is_selected_for_intake %}
+                                            checked
+                                        {% endif %}
+                                        {% if not equipment.can_be_selected %}
+                                            disabled
+                                        {% endif %}
+                                    >
+                                </td>
+                                <td>
+                                    {{ equipment.equipment_type.name }}
+                                </td>
+
+                                <td>
+                                    {{ equipment.model_name|default:"-" }}
+                                </td>
+
+                                <td>
+                                    {{ equipment.serial_number }}
+                                </td>
+
+                                <td>
+                                    {{ equipment.inventory_number|default:"-" }}
+                                </td>
+
+                                <td>
+                                    {% status_badge equipment.status equipment.get_status_display %}
+                                </td>
+
+                                <td>
+                                    {{ equipment.current_valid_until|date:"d.m.Y"|default:"-" }}
+                                </td>
+                                <td>
+                                    {% if equipment.is_selected_for_intake %}
+                                        Already selected
+                                    {% elif equipment.can_be_received %}
+                                        Available for intake
+                                    {% else %}
+                                        {{ equipment.intake_unavailability_reason }}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+            {% if has_selectable_equipment %}
+                <div class="form-actions">
+                    <button
+                        type="submit"
+                        name="action"
+                        value="add"
+                        class="button button-primary"
+                    >
+                        Add selected equipment
+                    </button>
+                </div>
+            {% endif %}
+        </form>
+    {% else %}
+
+    {{ selection_form.non_field_errors }}
+    {{ selection_form.equipment_ids.errors }}
+        <section class="empty-state">
+            <h2>No matching equipment</h2>
+
+            <p>
+                No equipment matches the current criteria.
+            </p>
+        </section>
+    {% endif %}
+{% endblock %}
