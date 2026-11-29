@@ -82,21 +82,23 @@
             {% if_can_access 'equipment:edit' %}<a class="button" href="{% url 'equipment:edit' equipment.slug %}" >
                 Edit equipment
             </a>{% endif_can_access %}
-
-           {% if equipment.status == equipment.Status.IN_SERVICE or equipment.status == equipment.Status.UNDER_REPAIR or equipment.status == equipment.Status.WAITING_REINSPECTION %}
-                {% if_can_access 'inspections:create' %}<a class="button button-primary" href="{% url 'inspections:create' equipment.slug %}">
-                    New activity
-                </a>{% endif_can_access %}
-            {% else %}
-                {% if_can_access 'inspections:create' %}<button
-                    class="button button-primary button-disabled"
-                    type="button"
-                    disabled
-                    title="A new activity cannot be created while the equipment is in its current status."
-                >
-                    New activity
-                </button>{% endif_can_access %}
+            {% if equipment.has_open_lab_stay and not equipment.has_open_activity %}
+                {% if equipment.status == equipment.Status.IN_SERVICE or equipment.status == equipment.Status.UNDER_REPAIR or equipment.status == equipment.Status.WAITING_REINSPECTION %}
+                    {% if_can_access 'inspections:create' %}<a class="button button-primary" href="{% url 'inspections:create' equipment.slug %}">
+                        New activity
+                    </a>{% endif_can_access %}
+                {% else %}
+                    {% if_can_access 'inspections:create' %}<button
+                        class="button button-primary button-disabled"
+                        type="button"
+                        disabled
+                        title="A new activity cannot be created while the equipment is in its current status."
+                    >
+                        New activity
+                    </button>{% endif_can_access %}
+                {% endif %}
             {% endif %}
+
         </div>
     </header>
     <section class="equipment-image-card">
@@ -298,7 +300,16 @@
                 <dl class="detail-list">
                     <dt>Status</dt>
                     <dd>{% status_badge equipment.status equipment.get_status_display %}</dd>
-
+                    <dt>Valid until</dt>
+                    <dd>
+                        {% if equipment.current_valid_until %}
+                            {{ equipment.current_valid_until|date:"d.m.Y" }}
+                        {% else %}
+                            <span class="detail-value-muted">
+                                Not determined
+                            </span>
+                        {% endif %}
+                    </dd>
                     <dt>Created</dt>
                     <dd>{{ equipment.created_at }}</dd>
 

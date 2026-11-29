@@ -7,6 +7,8 @@ from core.validators import validate_uploaded_image
 from uuid import uuid4
 from pathlib import Path
 from django.db.models import Q
+from django.conf import settings
+from django.utils import timezone
 
 
 def equipment_image_upload_path(instance, filename):
@@ -250,6 +252,70 @@ class EquipmentStatusHistory(models.Model):
         verbose_name = translate('Equipment status history')
         verbose_name_plural = translate('Equipment status histories')
 
+
+class EquipmentLabStay(TimestampMixin):
+    equipment = models.ForeignKey(
+        'Equipment',
+        on_delete=models.PROTECT,
+        related_name='lab_stays',
+        verbose_name=translate('Equipment'),
+    )
+    received_at = models.DateTimeField(
+        default=timezone.now,
+        verbose_name=translate('Received at'),
+    )
+    received_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='received_equipment_stays',
+        verbose_name=translate('Received by'),
+    )
+    handed_over_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name=translate('Handed over at'),
+    )
+    handed_over_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='handed_over_equipment_stays',
+        null=True,
+        blank=True,
+        verbose_name=translate('Handed over by'),
+    )
+    notes = models.TextField(
+        blank=True,
+        verbose_name=translate('Notes'),
+    )
+
+    def __str__(self):
+        return f'{self.equipment} - {self.received_at}'
+
+    class Meta:
+        ordering = ('-received_at', '-pk')
+        verbose_name = translate('Equipment lab stay')
+        verbose_name_plural = translate('Equipment lab stays')
+        permissions = (
+            ('receive_equipment', translate('Can receive equipment')),
+        )
+        constraints = [
+            models.UniqueConstraint(
+                fields=['equipment'],
+                condition=Q(handed_over_at__isnull=True),
+                name='unique_open_equipment_lab_stay',
+            ),
+            models.CheckConstraint(
+                condition=(Q(handed_over_at__isnull=True) | Q(handed_over_at__gte=models.F('received_at'))),
+                name='lab_stay_valid_handover_date',
+            ),
+            models.CheckConstraint(
+                condition=(Q(handed_over_at__isnull=True, handed_over_by__isnull=True)
+                           |
+                           Q(handed_over_at__isnull=False, handed_over_by__isnull=False)
+                ),
+                name='lab_stay_handover_fields_consistent',
+            ),
+        ]
 
 
 

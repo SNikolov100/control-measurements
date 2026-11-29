@@ -36,6 +36,7 @@ VIEW_PERMISSIONS = {
     'inspections:create': 'inspections.add_inspection',
     'inspections:assign': 'inspections.assign_inspection',
     'inspections:start': 'inspections.start_inspection',
+    'inspections:interrupt': 'inspections.interrupt_inspection',
     'inspections:complete': 'inspections.complete_inspection',
     'inspections:cancel': 'inspections.cancel_inspection',
     'employees:create': 'employees.add_employee',
@@ -45,6 +46,13 @@ VIEW_PERMISSIONS = {
     'core:specialty-create': 'core.add_specialty',
     'core:specialty-edit': 'core.change_specialty',
     'core:specialty-delete': 'core.delete_specialty',
+    'equipment:intake-customer': 'equipment.receive_equipment',
+    'equipment:intake-site': 'equipment.receive_equipment',
+    'equipment:intake-equipment': 'equipment.receive_equipment',
+    'equipment:intake-activities': 'equipment.receive_equipment',
+    'equipment:intake-review': 'equipment.receive_equipment',
+    'equipment:intake-equipment-create': 'equipment.receive_equipment',
+    'equipment:intake-result': 'equipment.receive_equipment',
 }
 
 SETTINGS_PERMISSIONS = {

@@ -31,7 +31,7 @@
 
             <p class="page-description">
                 Assign, start, complete, cancel, and review equipment
-                inspections, calibrations, repairs, and reinspections.
+                inspections, repairs, and reinspections.
             </p>
         </div>
     </header>
@@ -103,12 +103,12 @@
                                 <td>
                                     <div class="activity-equipment">
                                         <span class="activity-equipment-name">
-                                            {{ inspection.equipment.equipment_type.short_name }}
+                                            {{ inspection.lab_stay.equipment.equipment_type.short_name }}
                                         </span>
 
                                         <span class="activity-equipment-number">
                                             Serial:
-                                            {{ inspection.equipment.serial_number }}
+                                            {{ inspection.lab_stay.equipment.serial_number }}
                                         </span>
                                     </div>
                                 </td>
@@ -116,15 +116,15 @@
                                 <td>
                                     <div class="activity-location">
                                         <strong>
-                                            {% if inspection.equipment.customer_site.customer.short_name %}
-                                                {{ inspection.equipment.customer_site.customer.short_name }}
+                                            {% if inspection.lab_stay.equipment.customer_site.customer.short_name %}
+                                                {{ inspection.lab_stay.equipment.customer_site.customer.short_name }}
                                             {% else %}
-                                                {{ inspection.equipment.customer_site.customer.company_name }}
+                                                {{ inspection.lab_stay.equipment.customer_site.customer.company_name }}
                                             {% endif %}
                                         </strong>
 
                                         <span>
-                                            {{ inspection.equipment.customer_site.name }}
+                                            {{ inspection.lab_stay.equipment.customer_site.name }}
                                         </span>
                                     </div>
                                 </td>
@@ -153,7 +153,7 @@
                                     <div class="activity-dates">
                                         <span class="activity-date-primary">
                                             Received:
-                                            {{ inspection.received_at }}
+                                            {{ inspection.lab_stay.received_at }}
                                         </span>
 
                                         {% if inspection.due_date %}

@@ -73,13 +73,13 @@
                 <dl class="detail-list">
                     <dt>Equipment type</dt>
                     <dd>
-                        {{ inspection.equipment.equipment_type.name }}
+                        {{ inspection.lab_stay.equipment.equipment_type.name }}
                     </dd>
 
                     <dt>Model</dt>
                     <dd>
-                        {% if inspection.equipment.model_name %}
-                            {{ inspection.equipment.model_name }}
+                        {% if inspection.lab_stay.equipment.model_name %}
+                            {{ inspection.lab_stay.equipment.model_name }}
                         {% else %}
                             <span class="detail-value-muted">
                                 Not provided
@@ -89,17 +89,17 @@
 
                     <dt>Serial number</dt>
                     <dd>
-                        {{ inspection.equipment.serial_number }}
+                        {{ inspection.lab_stay.equipment.serial_number }}
                     </dd>
 
                     <dt>Customer</dt>
                     <dd>
-                        {{ inspection.equipment.customer_site.customer.company_name }}
+                        {{ inspection.lab_stay.equipment.customer_site.customer.company_name }}
                     </dd>
 
                     <dt>Customer site</dt>
                     <dd>
-                        {{ inspection.equipment.customer_site.name }}
+                        {{ inspection.lab_stay.equipment.customer_site.name }}
                     </dd>
                 </dl>
             </section>
@@ -128,7 +128,7 @@
 
                     <dt>Required specialty</dt>
                     <dd>
-                        {{ inspection.equipment.equipment_type.specialty.name }}
+                        {{ inspection.lab_stay.equipment.equipment_type.specialty.name }}
                     </dd>
 
                     <dt>Actual start</dt>
@@ -144,7 +144,7 @@
 
                     <dt>Equipment status</dt>
                     <dd>
-                        {{ inspection.equipment.get_status_display }}
+                        {{ inspection.lab_stay.equipment.get_status_display }}
                     </dd>
                 </dl>
             </section>

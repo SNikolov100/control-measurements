@@ -2,6 +2,12 @@ from django import forms
 from .models import Equipment, EquipmentType
 from core.base_forms import DeleteConfirmationForm
 from django.utils.translation import gettext_lazy as translate
+from customers.models import Customer, CustomerSite
+from .selectors import get_intake_equipment, filter_intake_eligible
+from inspections.models import Inspection
+from inspections.services import get_allowed_inspection_types
+from django.forms import BaseFormSet, formset_factory
+
 
 class EquipmentTypeBaseForm(forms.ModelForm):
     class Meta:
@@ -59,7 +65,7 @@ class EquipmentTypeBaseForm(forms.ModelForm):
             'specialty': {'required': translate('Select the required specialty.')},
             'default_interval_value': {
                 'required': translate('Enter the default inspection interval.'),
-               ' "invalid"': translate('Enter a valid default inspection interval.'),
+                'invalid': translate('Enter a valid default inspection interval.'),
             },
             'default_interval_unit': {'required': translate('Select the default interval unit.'),},
             'default_inspection_duration': {
@@ -192,3 +198,151 @@ class CustomerSiteEquipmentCreateForm(EquipmentCreateForm):
 
         if customer_site is not None:
             self.instance.customer_site = customer_site
+
+class IntakeCustomerForm(forms.Form):
+    customer = forms.ModelChoiceField(
+        queryset=Customer.objects.filter(is_active=True, sites__is_active=True).distinct(),
+        label=translate('Customer'),
+        empty_label=translate('Select a customer'),
+    )
+
+
+class IntakeCustomerSiteForm(forms.Form):
+    customer_site = forms.ModelChoiceField(
+        queryset=CustomerSite.objects.none(),
+        label=translate('Customer site'),
+        empty_label=translate('Select a customer site'),
+    )
+
+    def __init__(self, *args, customer, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['customer_site'].queryset = (
+            CustomerSite.objects
+                .filter(customer=customer, customer__is_active=True, is_active=True)
+                .select_related('customer')
+        )
+
+
+class IntakeEquipmentSelectionForm(forms.Form):
+    equipment_ids = forms.ModelMultipleChoiceField(
+        queryset=Equipment.objects.none(),
+        widget=forms.CheckboxSelectMultiple,
+        label=translate('Equipment'),
+        required=True,
+    )
+
+    def __init__(self, *args, customer_site_id, **kwargs):
+        super().__init__(*args, **kwargs)
+        queryset = get_intake_equipment(customer_site_id=customer_site_id)
+        self.fields['equipment_ids'].queryset = filter_intake_eligible(queryset)
+
+
+class IntakeActivityForm(forms.Form):
+    equipment_id = forms.IntegerField(
+        widget=forms.HiddenInput,
+    )
+    inspection_type = forms.ChoiceField(
+        choices=(),
+        label=translate('Activity'),
+    )
+    stay_notes = forms.CharField(
+        required=False,
+        label=translate('Individual intake notes'),
+        widget=forms.Textarea(attrs={'rows': 2}),
+    )
+    inspection_notes = forms.CharField(
+        required=False,
+        label=translate('Activity notes'),
+        widget=forms.Textarea(attrs={'rows': 3}),
+    )
+
+    def __init__(self, *args, equipment: Equipment, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.equipment = equipment
+        self.initial['equipment_id'] = equipment.pk
+        allowed_types = get_allowed_inspection_types(equipment)
+        self.fields['inspection_type'].choices = [
+            ('', translate('Select activity')),
+            *[choice for choice in Inspection.InspectionType.choices if choice[0] in allowed_types],
+        ]
+
+    def clean_equipment_id(self):
+        equipment_id = self.cleaned_data['equipment_id']
+        if equipment_id != self.equipment.pk:
+            raise forms.ValidationError(translate('Invalid equipment selection.'))
+        return equipment_id
+
+    def clean(self):
+        cleaned_data = super().clean()
+        inspection_type = cleaned_data.get('inspection_type')
+        inspection_notes = cleaned_data.get('inspection_notes', '')
+
+        if inspection_type == Inspection.InspectionType.REPAIR and not inspection_notes.strip():
+            self.add_error('inspection_notes', translate('Describe the fault or the reason for opening the repair activity.'))
+
+        return cleaned_data
+
+
+class BaseIntakeActivityFormSet(BaseFormSet):
+    def __init__(self, *args, equipment_items, **kwargs):
+        self.equipment_items = tuple(equipment_items)
+
+        if not self.equipment_items:
+            raise ValueError('Intake formset requires selected equipment.')
+
+        kwargs.setdefault('initial', [{'equipment_id': equipment.pk} for equipment in self.equipment_items])
+        super().__init__(*args, **kwargs)
+
+    def get_form_kwargs(self, index):
+        kwargs = super().get_form_kwargs(index)
+        if index is None:
+            kwargs['equipment'] = self.equipment_items[0]
+        else:
+            kwargs['equipment'] = self.equipment_items[index]
+        return kwargs
+
+    def total_form_count(self):
+        return len(self.equipment_items)
+
+    def initial_form_count(self):
+        return len(self.equipment_items)
+
+    def clean(self):
+        super().clean()
+        if not self.management_form.is_valid():
+            return
+
+        expected_count = len(self.equipment_items)
+        management_data = self.management_form.cleaned_data
+
+        if management_data['TOTAL_FORMS'] != expected_count or management_data['INITIAL_FORMS'] != expected_count:
+            raise forms.ValidationError(translate('The submitted forms do not match the selected equipment.'))
+
+IntakeActivityFormSet = formset_factory(IntakeActivityForm, formset=BaseIntakeActivityFormSet, extra=0)
+
+
+class IntakeCommonNotesForm(forms.Form):
+    common_notes = forms.CharField(
+        required=False,
+        label=translate('Common intake notes'),
+        widget=forms.Textarea(attrs={'rows': 3}),
+        help_text=translate('These notes apply to all selected equipment.'),
+    )
+
+
+class IntakeBulkActivityForm(forms.Form):
+    inspection_type = forms.ChoiceField(
+        choices=(),
+        label=translate('Bulk activity'),
+    )
+
+    def __init__(self, *args, equipment_items, **kwargs):
+        super().__init__(*args, **kwargs)
+        allowed_types = set()
+        for equipment in equipment_items:
+            allowed_types.update(get_allowed_inspection_types(equipment))
+
+        self.fields['inspection_type'].choices = [
+            ('', translate('Select activity')),
+            *[choice for choice in Inspection.InspectionType.choices if choice[0] in allowed_types],
+        ]

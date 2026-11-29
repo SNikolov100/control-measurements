@@ -13,6 +13,10 @@ from core.view_mixins import ConfirmedDeleteMixin, PaginationMixin, SearchMixin
 from .view_mixins import CustomerParentMixin, CustomerSiteParentMixin
 from equipment.view_mixins import EquipmentRegistrationMixin
 from django.utils.translation import gettext_lazy as translate
+from django.db.models import Prefetch
+from equipment.selectors import with_open_lab_stay, with_open_activity
+
+
 
 class CustomerListView(SearchMixin, PaginationMixin, ListView):
     model = Customer
@@ -85,11 +89,12 @@ class CustomerSiteDetailView(CustomerParentMixin, DetailView):
     slug_url_kwarg = 'site_slug'
 
     def get_queryset(self):
-        return (super()
-            .get_queryset()
+        equipment_queryset = with_open_lab_stay(Equipment.objects.select_related('equipment_type', 'equipment_type__specialty'))
+        equipment_queryset = with_open_activity(equipment_queryset)
+        return (super().get_queryset()
             .filter(customer=self.customer)
             .select_related('customer')
-            .prefetch_related('contacts','equipment_items',)
+            .prefetch_related('contacts', Prefetch('equipment_items', queryset=equipment_queryset))
         )
 
 class CustomerContactCreateView(PermissionAwareSuccessMixin, CustomerSiteParentMixin, CreateView):

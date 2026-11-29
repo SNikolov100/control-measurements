@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Review intake | Control Measurements
+{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <div>
+            <h1 class="page-title">Review intake</h1>
+
+            <p class="page-description">
+                {{ customer.company_name }} —
+                {{ customer_site.name }}
+            </p>
+        </div>
+    </header>
+
+    <section class="detail-card">
+        <p>
+            Selected equipment:
+            <strong>{{ selected_count }}</strong>
+        </p>
+
+        <h2>Common intake notes</h2>
+
+        {{ common_notes|default:"-"|linebreaksbr }}
+    </section>
+
+    <section class="detail-card">
+        <table>
+            <thead>
+                <tr>
+                    <th>Equipment</th>
+                    <th>Serial number</th>
+                    <th>Activity</th>
+                    <th>Individual intake notes</th>
+                    <th>Activity notes</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for row in rows %}
+                    <tr>
+                        <td>{{ row.equipment.equipment_type.name }}</td>
+                        <td>{{ row.equipment.serial_number }}</td>
+                        <td>{{ row.activity }}</td>
+                        <td>{{ row.stay_notes|default:"-"|linebreaksbr }}</td>
+                        <td>{{ row.inspection_notes|default:"-"|linebreaksbr }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <div class="form-actions">
+        <a
+            class="button"
+            href="{% url 'equipment:intake-activities' customer_site.pk %}"
+        >
+            Edit activities
+        </a>
+
+        <form method="post">
+            {% csrf_token %}
+
+            <button
+                type="submit"
+                name="action"
+                value="confirm"
+                class="button button-primary"
+            >
+                Confirm intake
+            </button>
+        </form>
+    </div>
+{% endblock %}

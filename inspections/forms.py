@@ -2,7 +2,10 @@ from django import forms
 from django.utils.translation import gettext_lazy as translate
 from employees.models import Employee
 from .models import Inspection
-from .services import get_allowed_inspection_types
+from .services import get_allowed_inspection_types, get_busy_employee_ids
+from django.db.models import Q
+from typing import cast
+from equipment.models import EquipmentLabStay
 
 
 class InspectionBaseForm(forms.ModelForm):
@@ -10,17 +13,12 @@ class InspectionBaseForm(forms.ModelForm):
         model = Inspection
         fields = (
             'inspection_type',
-            'received_at',
             'due_date',
             'planned_start',
             'estimated_duration',
             'notes',
         )
         widgets = {
-            'received_at': forms.DateTimeInput(
-                attrs={'type': 'datetime-local',},
-                format='%Y-%m-%dT%H:%M',
-            ),
             'due_date': forms.DateInput(
                 attrs={'type': 'date',},
                 format="%Y-%m-%d",
@@ -45,35 +43,30 @@ class InspectionBaseForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['received_at'].input_formats = ["%Y-%m-%dT%H:%M"]
         self.fields['due_date'].input_formats = ["%Y-%m-%d"]
         self.fields['planned_start'].input_formats = ["%Y-%m-%dT%H:%M"]
 
 
 class InspectionCreateForm(InspectionBaseForm):
-    def __init__(self, *args, **kwargs):
-        equipment = kwargs.pop('equipment', None)
+    def __init__(self, *args, lab_stay: EquipmentLabStay, **kwargs):
         super().__init__(*args, **kwargs)
-        self.equipment = equipment
+        self.lab_stay = lab_stay
+        self.equipment = lab_stay.equipment
+        self.instance.lab_stay = lab_stay
         self.fields['estimated_duration'].required = False
-
-        if equipment is not None:
-            self.instance.equipment = equipment
-            allowed_inspection_types = set(get_allowed_inspection_types(equipment))
-            self.fields['inspection_type'].choices = tuple(
-                choice
-                for choice in Inspection.InspectionType.choices
-                if choice[0] in allowed_inspection_types
-            )
+        allowed_inspection_types = set(get_allowed_inspection_types(self.equipment))
+        inspection_type_field = cast(forms.TypedChoiceField, self.fields['inspection_type'])
+        inspection_type_field.choices = tuple(
+            choice
+            for choice in Inspection.InspectionType.choices
+            if choice[0] in allowed_inspection_types
+        )
 
     def clean_estimated_duration(self):
         estimated_duration = self.cleaned_data.get('estimated_duration')
 
-        if estimated_duration:
+        if estimated_duration is not None:
             return estimated_duration
-
-        if self.equipment is None:
-            raise forms.ValidationError(translate('Equipment is required to determine the estimated duration.'))
 
         return self.equipment.estimated_inspection_duration
 
@@ -97,15 +90,27 @@ class InspectionAssignmentForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        if not self.instance.equipment_id:
+        if not self.instance.lab_stay_id:
             self.fields['assigned_employees'].queryset = Employee.objects.none()
             return
 
-        required_specialty = self.instance.equipment.equipment_type.specialty
-        get_assigned_employees = Employee.objects.filter(is_active=True, specialties=required_specialty).distinct()
-        self.fields['assigned_employees'].queryset = get_assigned_employees
+        required_specialty = self.instance.lab_stay.equipment.equipment_type.specialty
+        if self.instance.pk:
+            assigned_ids = self.instance.assigned_employees.values_list('pk', flat=True)
+        else:
+            assigned_ids = []
+
+        available_employees = (Employee.objects
+            .filter(is_active=True, specialties=required_specialty)
+            .filter(Q(pk__in=assigned_ids) | ~Q(pk__in=get_busy_employee_ids()))
+            .distinct()
+        )
+        self.fields['assigned_employees'].queryset = available_employees
 
 class InspectionStartForm(forms.Form):
+    ...
+
+class InspectionInterruptForm(forms.Form):
     ...
 
 class InspectionCompleteForm(forms.Form):

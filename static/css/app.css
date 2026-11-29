@@ -74,6 +74,9 @@ textarea {font: inherit;}
 }
 
 .main-navigation {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
     color: var(--color-surface);
     background: var(--color-primary-900);
     box-shadow: var(--shadow-small);
@@ -2855,4 +2858,19 @@ textarea {font: inherit;}
     flex-wrap: wrap;
     gap: 0.5rem;
     margin-top: 0;
+}
+
+/* Equipment intake */
+
+.intake-checkbox {
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    vertical-align: middle;
+    accent-color: var(--color-primary-700);
+    cursor: pointer;
+}
+
+.intake-checkbox:disabled {
+    cursor: not-allowed;
 }

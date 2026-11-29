@@ -12,11 +12,12 @@ class InspectionActionMixin:
     def get_inspection_queryset(self):
         queryset = (Inspection.objects
             .select_related(
-                'equipment',
-                'equipment__equipment_type',
-                'equipment__equipment_type__specialty',
-                'equipment__customer_site',
-                'equipment__customer_site__customer',
+                'lab_stay',
+                'lab_stay__equipment',
+                'lab_stay__equipment__equipment_type',
+                'lab_stay__equipment__equipment_type__specialty',
+                'lab_stay__equipment__customer_site',
+                'lab_stay__equipment__customer_site__customer',
                 'customer_contact',
             )
             .prefetch_related('assigned_employees', 'assigned_employees__specialties')

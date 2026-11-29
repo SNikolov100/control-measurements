@@ -13,6 +13,7 @@ STATUS_PRESENTATION = {
     'decommissioned': {'css_class': 'status-inactive', 'icon': '×', 'default_label': translate('Decommissioned')},
     'pending': {'css_class': 'status-pending', 'icon': '◷', 'default_label': translate('Pending')},
     'in_progress': {'css_class': 'status-in-progress', 'icon': '▶', 'default_label': translate('In progress')},
+    'interrupted': {'css_class': 'status-warning', 'icon': 'Ⅱ', 'default_label': translate('Interrupted')},
     'completed': {'css_class': 'status-completed', 'icon': '✓', 'default_label': translate('Completed')},
     'cancelled': {'css_class': 'status-cancelled', 'icon': '×', 'default_label': translate('Cancelled')},
     'passed': {'css_class': 'status-passed', 'icon': '✓', 'default_label': translate('Passed')},
@@ -24,6 +25,10 @@ STATUS_PRESENTATION = {
     'no': {'css_class': 'status-neutral', 'icon': '•', 'default_label': translate('No')},
     'warning': {'css_class': 'status-warning', 'icon': '◷'},
     'neutral': {'css_class': 'status-neutral', 'icon': '•'},
+    'received': {'css_class': 'status-passed', 'icon': '✓', 'default_label': translate('Received')},
+    'rejected': {'css_class': 'status-failed', 'icon': '×', 'default_label': translate('Rejected')},
+    'not_processed': {'css_class': 'status-neutral', 'icon': '•', 'default_label': translate('Not processed')},
+    'unknown': {'css_class': 'status-warning', 'icon': '?', 'default_label': translate('Unknown')},
 }
 
 @register.inclusion_tag('components/status_badge.html')
