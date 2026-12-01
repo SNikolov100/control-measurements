@@ -5,16 +5,15 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import UserPassesTestMixin
-from django.contrib.auth.views import LoginView
+from django.contrib.auth.views import LoginView, PasswordChangeView
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST, require_http_methods
 from django.views.generic import FormView, TemplateView, ListView, UpdateView
-from .forms import AppUserRegistrationForm, PersonForm
+from .forms import AppUserRegistrationForm, PersonForm, MyProfileForm, AppUserLoginForm
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as translate
-from .forms import AppUserLoginForm
 from employees.services import ensure_employee_request
 from django.core.signing import BadSignature, SignatureExpired
 from .tokens import read_email_verification_token
@@ -23,7 +22,9 @@ from .emails import send_verification_email, send_registration_rejected_email
 import logging
 from smtplib import SMTPException
 from core.view_mixins import StatusFilterMixin, PaginationMixin
-from .services import register_user
+from .services import register_user, update_my_profile
+from .permissions import can_access_view
+from django.contrib.messages.views import SuccessMessageMixin
 
 
 AppUser = get_user_model()
@@ -136,6 +137,31 @@ class ProfileUpdateView(UserPassesTestMixin, UpdateView):
 
         messages.success(self.request, translate('Your profile was saved successfully.'))
         return response
+
+
+class MyProfileUpdateView(UserPassesTestMixin, UpdateView):
+    model = Person
+    form_class = MyProfileForm
+    template_name = 'accounts/my_profile.html'
+    success_url = reverse_lazy('core:home')
+
+    def test_func(self):
+        return can_access_view(self.request.user, 'accounts:my_profile', self.request.method)
+
+    def get_object(self, queryset=None):
+        return self.request.user.person
+
+    def form_valid(self, form):
+        self.object = update_my_profile(user=self.request.user, form=form)
+        messages.success(self.request, translate('Your profile was updated successfully.'))
+        return redirect(self.get_success_url())
+
+
+class AccountPasswordChangeView(SuccessMessageMixin, PasswordChangeView):
+    template_name = 'accounts/password_change.html'
+    success_url = reverse_lazy('core:home')
+    success_message = translate('Your password was changed successfully.')
+
 
 class AppUserLoginView(LoginView):
     template_name = "accounts/login.html"

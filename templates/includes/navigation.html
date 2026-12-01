@@ -9,14 +9,22 @@
             {% if request.user.is_authenticated %}
                 <li><a href="{% url 'core:home' %}">Home</a></li>
                 {% if request.access_state == 'ready' %}
+                    {% can_access 'core:laboratory-dashboard' as can_dashboard %}
                     {% can_access 'equipment:intake-customer' as can_intake %}
                     {% can_access 'equipment:handover-customer' as can_handover %}
 
-                    {% if can_intake or can_handover %}
+                    {% if can_dashboard or can_intake or can_handover %}
                         <li class="navigation-dropdown">
                             <details name="main-navigation">
                                 <summary>Laboratory</summary>
                                 <ul class="navigation-submenu">
+                                    {% if can_dashboard %}
+                                        <li>
+                                            <a href="{% url 'core:laboratory-dashboard' %}">
+                                                Laboratory Dashboard
+                                            </a>
+                                        </li>
+                                    {% endif %}
                                     {% if can_intake %}
                                         <li>
                                             <a href="{% url 'equipment:intake-customer' %}">
@@ -75,8 +83,58 @@
             <li><a href="{% url 'public:about' %}">About</a></li>
             <li><a href="{% url 'public:contacts' %}">Contacts</a></li>
             {% if request.user.is_authenticated %}
-                <li class="navigation-user"><span>Signed in as: <strong>{{ request.user.username }}</strong></span></li>
-                <li><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit">Logout</button></form></li>
+                <li class="navigation-dropdown">
+                    <details name="main-navigation">
+                        <summary>
+                            {{ request.user.username|default:request.user.email }}
+                        </summary>
+
+                        <ul class="navigation-submenu">
+
+                            {% if_can_access 'accounts:my_profile' %}
+                                <li>
+                                    <a href="{% url 'accounts:my_profile' %}">
+                                        My profile
+                                    </a>
+                                </li>
+                            {% endif_can_access %}
+
+                            {% if_can_access 'employees:details' %}
+                                {% if request.user.person_id %}
+                                    {% with employee=request.user.person.employee %}
+                                        {% if employee %}
+                                            <li>
+                                                <a href="{% url 'employees:details' employee.pk %}">
+                                                    My employee record
+                                                </a>
+                                            </li>
+                                        {% endif %}
+                                    {% endwith %}
+                                {% endif %}
+                            {% endif_can_access %}
+
+                            {% if_can_access 'accounts:password_change' %}
+                                <li>
+                                    <a href="{% url 'accounts:password_change' %}">
+                                        Change password
+                                    </a>
+                                </li>
+                            {% endif_can_access %}
+
+                            <li>
+                                <form method="post" action="{% url 'accounts:logout' %}">
+                                    {% csrf_token %}
+
+                                    <button type="submit"
+                                            class="account-logout-button">
+                                        Logout
+                                    </button>
+                                </form>
+                            </li>
+
+                        </ul>
+                    </details>
+                </li>
             {% else %}
                 <li><a href="{% url 'accounts:login' %}">Login</a></li>
                 <li><a href="{% url 'accounts:register' %}">Register</a></li>

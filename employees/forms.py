@@ -4,6 +4,7 @@ from .models import Employee
 from django.contrib.auth.models import Group
 from .choices import EmployeeRequestAction, PersonNameSource, PersonPhoneSource
 from django.utils.translation import gettext_lazy as translate
+from accounts.widgets import PersonPhotoInput
 
 class EmployeeBaseForm(forms.ModelForm):
     phone = forms.CharField(
@@ -25,7 +26,7 @@ class EmployeeBaseForm(forms.ModelForm):
     photo = forms.ImageField(
         required=False,
         validators=[validate_uploaded_image],
-        widget=forms.ClearableFileInput(attrs={'accept': 'image/jpeg,image/png,image/webp'}),
+        widget=PersonPhotoInput(attrs={'accept': 'image/jpeg,image/png,image/webp'}),
         label=translate('Employee photo'),
         help_text=translate('Upload a JPEG, PNG, or WebP photo up to 5 MB. The photo is optional.'),
         error_messages={'invalid_image': translate('Upload a valid JPEG, PNG, or WebP image.')},

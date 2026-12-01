@@ -5,6 +5,9 @@ from django.utils.deprecation import MiddlewareMixin
 from .access import get_access_state
 from .permissions import PUBLIC_VIEWS, can_access_view
 from rest_framework.views import APIView
+from django.conf import settings
+from django.views.static import serve
+from .models import Person
 
 
 class AccessControlMiddleware(MiddlewareMixin):
@@ -20,6 +23,24 @@ class AccessControlMiddleware(MiddlewareMixin):
 
         if request.access_state == 'anonymous':
             return redirect_to_login(request.get_full_path())
+
+        if settings.DEBUG and view_func is serve:
+            photo_name = view_kwargs.get('path', '')
+
+            if photo_name.startswith('persons/'):
+                if request.access_state != 'ready' or not request.user.is_active or request.method not in ('GET', 'HEAD'):
+                    raise PermissionDenied
+
+                if request.user.is_superuser:
+                    return None
+
+                if Person.objects.filter(pk=request.user.person_id, photo=photo_name).exists():
+                    return None
+
+                if request.user.has_perm('employees.view_employee') and Person.objects.filter(photo=photo_name, employee__isnull=False).exists():
+                    return None
+
+                raise PermissionDenied
 
         if can_access_view(request.user, view_name, request.method, access_state=request.access_state):
             return None

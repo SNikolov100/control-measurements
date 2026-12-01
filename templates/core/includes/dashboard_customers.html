@@ -1,0 +1,145 @@
+{% load status_tags %}
+
+<section class="section-block">
+    <h2 class="section-heading">
+        Equipment in laboratory by customer
+    </h2>
+
+    {% for group in customer_groups %}
+        <details class="detail-card dashboard-customer" open>
+            <summary class="dashboard-group-summary">
+                <strong>
+                    {{ group.customer.company_name }}
+                </strong>
+
+                <span class="dashboard-expand-button">
+                    {{ group.summary.total_equipment }} equipment
+                </span>
+            </summary>
+
+            <div class="dashboard-group-counts">
+                <span class="dashboard-text-success">
+                    Ready: {{ group.summary.ready_for_handover }}
+                </span>
+
+                <span class="dashboard-text-warning">
+                    Not ready: {{ group.summary.not_ready_for_handover }}
+                </span>
+
+                <span>
+                    Without completed activity:
+                    {{ group.summary.without_completed_activity }}
+                </span>
+            </div>
+
+            {% for site_group in group.sites %}
+                <details class="dashboard-site">
+                    <summary class="dashboard-group-summary">
+                        <strong>{{ site_group.site.name }}</strong>
+
+                        <span class="dashboard-expand-button">
+                            {{ site_group.summary.total_equipment }} equipment
+                        </span>
+                    </summary>
+
+                    <div class="dashboard-site-content">
+
+                        <div class="dashboard-group-counts">
+                            <span class="dashboard-text-success">
+                                Ready:
+                                {{ site_group.summary.ready_for_handover }}
+                            </span>
+
+                            <span class="dashboard-text-warning">
+                                Not ready:
+                                {{ site_group.summary.not_ready_for_handover }}
+                            </span>
+
+                            <span>
+                                Without completed activity:
+                                {{ site_group.summary.without_completed_activity }}
+                            </span>
+                        </div>
+
+                        <div class="table-scroll">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Equipment</th>
+                                        <th>Model</th>
+                                        <th>Serial number</th>
+                                        <th>Inventory number</th>
+                                        <th>Received at</th>
+                                        <th>Status</th>
+                                        <th>Handover readiness</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    {% for stay in site_group.lab_stays %}
+                                        <tr>
+                                            <td>
+                                                <a href="{% url 'equipment:detail' stay.equipment.slug %}">
+                                                    {{ stay.equipment.equipment_type.name }}
+                                                </a>
+                                            </td>
+
+                                            <td>
+                                                {{ stay.equipment.model_name|default:"—" }}
+                                            </td>
+
+                                            <td>
+                                                {{ stay.equipment.serial_number }}
+                                            </td>
+
+                                            <td>
+                                                {{ stay.equipment.inventory_number|default:"—" }}
+                                            </td>
+
+                                            <td>
+                                                {{ stay.received_at|date:"d.m.Y H:i" }}
+                                            </td>
+
+                                            <td>
+                                                {% status_badge stay.equipment.status stay.equipment.get_status_display %}
+                                            </td>
+
+                                            <td>
+                                                {% if stay.ready_for_handover %}
+                                                    {% status_badge 'active' 'Ready' %}
+                                                {% elif stay.has_active_activity %}
+                                                    {% status_badge 'in_progress' 'Activity in progress' %}
+                                                {% else %}
+                                                    {% status_badge 'warning' 'Not ready' %}
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {% if can_handover %}
+                            <div class="dashboard-site-actions">
+                                <a class="button button-primary"
+                                   href="{% url 'equipment:handover-equipment' site_group.site.pk %}">
+                                    Equipment handover
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+                </details>
+            {% endfor %}
+        </details>
+
+    {% empty %}
+        <div class="empty-state">
+            <h3>No equipment in laboratory</h3>
+
+            <p>
+                There is currently no equipment
+                in the laboratory.
+            </p>
+        </div>
+    {% endfor %}
+</section>

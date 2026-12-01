@@ -2,44 +2,7 @@
 
 **Laboratory and Equipment Inspection Management System**
 
-## Project Overview
-
-Control Measurements is a web-based application designed to manage laboratory operations, technical equipment inspections, repairs, customers, and employees.
-
-The application provides a centralized environment for organizing equipment-related activities, managing employee workloads, monitoring inspection validity, and maintaining a detailed history of technical operations.
-
-The project is developed as a practical software solution for laboratories performing technical control measurements, equipment inspections, and repairs.
-
-## Project Objectives
-
-- Digitize laboratory processes and reduce manual administrative work.
-- Improve the organization and management of technical equipment.
-- Maintain traceability throughout the equipment inspection lifecycle.
-- Manage employee assignments, qualifications, and workloads.
-- Monitor equipment inspection validity and technical status.
-- Provide controlled access to information and operations.
-- Establish an extensible foundation for future automation and reporting.
-
-## Key Features
-
-- Customer, customer site, and contact management.
-- Equipment registry and equipment type management.
-- Employee and specialty management.
-- User registration, email verification, and administrative approval.
-- Permission-based access control.
-- Periodic inspections, extraordinary inspections, repairs, and reinspections.
-- Employee assignment and workload management.
-- Activity registration, interruption, resumption, completion, and cancellation.
-- Equipment laboratory stay tracking.
-- Individual and group equipment intake.
-- Customer-site equipment selection, search, and availability filtering.
-- Bulk activity configuration and intake result reporting.
-- Partial-success processing with independent transactions per equipment item.
-- Inspection validity calculation and tracking.
-- Equipment status and activity history.
-- Search, filtering, and pagination.
-- Company and system settings.
-- Initial REST API implementation with interactive API documentation.
+Control Measurements is a web-based application for laboratories performing technical equipment inspections, repairs, and control measurements. It centralizes customer and equipment records, laboratory intake, employee assignments, inspection validity, and operational history.
 
 ## Technology Stack
 
@@ -62,20 +25,14 @@ The project is developed as a practical software solution for laboratories perfo
 
 The project is under active development.
 
-The core management features, inspection workflows,
-laboratory stay architecture, equipment intake workflow,
-and initial REST API are implemented.
+Implemented: core management features, user registration and access control, inspection workflows, laboratory stay tracking, individual and group equipment intake, inspection validity, and an initial REST API with interactive documentation.
 
-Equipment intake supports individual and group receipt,
-customer-site selection, activity configuration,
-transactional processing, and partial-success reporting.
+Planned: physical equipment handover, laboratory dashboard, advanced reporting, notifications, additional REST API endpoints, asynchronous processing, and comprehensive automated testing.
 
-Dedicated laboratory handover, laboratory dashboard,
-advanced reporting, notifications, additional API endpoints,
-asynchronous processing, and comprehensive automated
-testing are planned or under development.
+**Documentation:** [Workflow (EN)](docs/WORKFLOW_EN.md) · [Workflow (BG)](docs/WORKFLOW_BG.md) · [User guide (EN)](docs/WORKFLOW_GUIDE_EN.md) · [User guide (BG)](docs/WORKFLOW_GUIDE_BG.md) · [Architecture](docs/ARCHITECTURE.md) · [Database schema](docs/DATABASE_SCHEMA.md) · [Permissions](docs/PERMISSIONS.md) · [Changelog](CHANGELOG.md)
 
-## Installation and Local Setup
+<details>
+<summary><strong>Installation and Local Setup</strong></summary>
 
 ### Prerequisites
 
@@ -185,49 +142,19 @@ The application is available at:
 | Swagger API Documentation | http://127.0.0.1:8000/api/docs/ |
 | OpenAPI Schema | http://127.0.0.1:8000/api/schema/ |
 
-Use Django Administration to configure groups and permissions according to the required user roles.
+Use Django Administration to configure groups and permissions according to the required user roles. Grant `equipment.receive_equipment` to Operators responsible for laboratory intake.
 
-## Testing and Verification
-
-Run Django system checks:
+### Verify the installation
 
 ```bash
 python manage.py check
-```
-
-Check for missing migrations:
-
-```bash
 python manage.py makemigrations --check --dry-run
+python manage.py migrate --plan
 ```
 
-Run the available automated tests:
+</details>
 
-```bash
-python manage.py test
-```
-
-Manual functional verification is performed during development. Comprehensive automated regression testing is planned.
-
-## Documentation
-
-### Application Documentation
-
-- Workflow overview: [English](docs/WORKFLOW_EN.md) | [Български](docs/WORKFLOW_BG.md)
-- Application guide: [English](docs/WORKFLOW_GUIDE_EN.md) | [Български](docs/WORKFLOW_GUIDE_BG.md)
-
-
-### Technical Documentation
-
-- [Project Architecture](docs/ARCHITECTURE.md)
-- [Database Schema and Relationships](docs/DATABASE_SCHEMA.md)
-- [Permissions and Access Control](docs/PERMISSIONS.md)
-
-### Version History
-
-- [Changelog](CHANGELOG.md)
-
-## License
+---
 
 Copyright (c) 2026 slavi6. All rights reserved.
 

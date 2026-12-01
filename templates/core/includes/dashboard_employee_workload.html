@@ -1,0 +1,127 @@
+<section class="section-block">
+
+    <h2 class="section-heading">
+        Employee workload
+    </h2>
+
+    <div class="detail-card">
+
+        <dl class="dashboard-metrics">
+
+            <div class="dashboard-metric">
+                <dt>Active employees</dt>
+                <dd>{{ employee_workload.total_employees }}</dd>
+            </div>
+
+            <div class="dashboard-metric dashboard-metric-success">
+                <dt>Available employees</dt>
+                <dd>{{ employee_workload.available_count }}</dd>
+            </div>
+
+            <div class="dashboard-metric dashboard-metric-warning">
+                <dt>Busy employees</dt>
+                <dd>{{ employee_workload.busy_count }}</dd>
+            </div>
+
+        </dl>
+
+        <div class="dashboard-workload-grid">
+
+            <details class="dashboard-site dashboard-workload-panel" open>
+
+                <summary class="dashboard-group-summary">
+                    <strong class="dashboard-text-success">
+                        Available employees
+                    </strong>
+
+                    <span class="dashboard-expand-button">
+                        {{ employee_workload.available_count }}
+                    </span>
+                </summary>
+
+                <div class="dashboard-employee-list">
+
+                    {% for employee in employee_workload.available_employees %}
+
+                        <div class="dashboard-employee">
+
+                            {% include "core/includes/dashboard_employee_info.html" with employee=employee only %}
+
+                        </div>
+
+                    {% empty %}
+
+                        <p class="dashboard-muted">
+                            No available employees.
+                        </p>
+
+                    {% endfor %}
+
+                </div>
+
+            </details>
+
+            <details class="dashboard-site dashboard-workload-panel" open>
+
+                <summary class="dashboard-group-summary">
+                    <strong class="dashboard-text-warning">
+                        Busy employees
+                    </strong>
+
+                    <span class="dashboard-expand-button">
+                        {{ employee_workload.busy_count }}
+                    </span>
+                </summary>
+
+                <div class="dashboard-employee-list">
+
+                    {% for employee in employee_workload.busy_employees %}
+
+                        <div class="dashboard-employee">
+
+                            {% include "core/includes/dashboard_employee_info.html" with employee=employee only %}
+
+                            {% for inspection in employee.current_activities %}
+
+                                <div class="dashboard-employee-activity">
+
+                                    <strong>
+                                        {{ inspection.get_inspection_type_display }}
+                                    </strong>
+
+                                    <a href="{% url 'equipment:detail' inspection.lab_stay.equipment.slug %}">
+
+                                        {{ inspection.lab_stay.equipment.equipment_type.name }}
+                                        —
+                                        {{ inspection.lab_stay.equipment.serial_number }}
+
+                                    </a>
+
+                                </div>
+
+                            {% endfor %}
+
+                        </div>
+
+                    {% empty %}
+
+                        <p class="dashboard-muted">
+                            No busy employees.
+                        </p>
+
+                    {% endfor %}
+
+                </div>
+
+            </details>
+
+        </div>
+
+        <p class="dashboard-section-note">
+            Employees are considered busy only while
+            performing an activity in progress.
+        </p>
+
+    </div>
+
+</section>

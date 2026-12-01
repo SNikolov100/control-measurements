@@ -1,0 +1,22 @@
+<div class="dashboard-employee-info">
+
+    <a class="dashboard-employee-name"
+       href="{% url 'employees:details' employee.pk %}">
+        {{ employee.full_name }}
+    </a>
+
+    <div class="dashboard-employee-specialties">
+
+        {% for specialty in employee.specialties.all %}
+            <span class="dashboard-specialty">
+                {{ specialty.name }}
+            </span>
+        {% empty %}
+            <span class="dashboard-muted">
+                No specialties assigned
+            </span>
+        {% endfor %}
+
+    </div>
+
+</div>

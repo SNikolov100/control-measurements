@@ -1,5 +1,5 @@
 from accounts.models import AppUser, Person
-from .forms import EmployeeRequestReviewForm
+from accounts.services import delete_unused_person_photo
 from .models import Employee, EmployeeRequest
 from django.utils.translation import gettext_lazy as translate
 from django.contrib.auth.models import Group
@@ -331,19 +331,6 @@ def create_employee_from_form(form):
     employee.save()
     form.save_m2m()
     return employee
-
-
-def delete_unused_person_photo(photo_name: str):
-    if not photo_name:
-        return
-
-    is_used = Person.objects.filter(photo=photo_name).exists()
-    if is_used:
-        return
-
-    storage = Person._meta.get_field('photo').storage
-    storage.delete(photo_name)
-
 
 
 @transaction.atomic

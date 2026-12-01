@@ -58,12 +58,22 @@ VIEW_PERMISSIONS = {
     'equipment:handover-equipment': 'equipment.handover_equipment',
     'equipment:handover-review': 'equipment.handover_equipment',
     'equipment:handover-result': 'equipment.handover_equipment',
+    'core:laboratory-dashboard': (
+        'inspections.view_inspection',
+        'inspections.view_all_inspections',
+        'equipment.view_equipment',
+        'equipment.view_equipmenttype',
+        'customers.view_customer',
+        'customers.view_customersite',
+        'employees.view_employee',
+    ),
 }
 
 SETTINGS_PERMISSIONS = {
     'core:company-settings': ('core.view_companysettings', 'core.change_companysettings'),
     'core:system-settings': ('core.view_systemsettings', 'core.change_systemsettings'),
 }
+
 
 def can_access_view(user, view_name, method='GET', *, access_state=None):
     if view_name in PUBLIC_VIEWS:
@@ -85,6 +95,12 @@ def can_access_view(user, view_name, method='GET', *, access_state=None):
     if state != 'ready':
         return False
 
+    if view_name == 'accounts:my_profile':
+        return user.person_id is not None
+
+    if view_name == 'accounts:password_change':
+        return True
+
     if user.is_superuser:
         return True
 
@@ -103,5 +119,12 @@ def can_access_view(user, view_name, method='GET', *, access_state=None):
 
         return False
 
-    permission = VIEW_PERMISSIONS.get(view_name)
-    return bool(permission and user.has_perm(permission))
+    permissions = VIEW_PERMISSIONS.get(view_name)
+
+    if not permissions:
+        return False
+
+    if isinstance(permissions, str):
+        return user.has_perm(permissions)
+
+    return user.has_perms(permissions)

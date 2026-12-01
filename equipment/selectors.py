@@ -2,6 +2,7 @@ from django.db.models import OuterRef, Subquery, Exists, Case, When, Value, Bool
 from inspections.models import Inspection
 from .models import EquipmentLabStay, Equipment
 from inspections.services import VALIDITY_RENEWAL_TYPES
+from datetime import date
 
 
 def with_current_validity(queryset):
@@ -85,3 +86,29 @@ def with_latest_stay_completion(queryset):
     latest_stay = EquipmentLabStay.objects.filter(equipment_id=OuterRef('pk')).order_by('-received_at', '-pk')
 
     return queryset.annotate(latest_stay_has_completed_activity=Subquery(latest_stay.values('has_completed_activity')[:1]))
+
+
+def get_active_equipment_outside_lab():
+    queryset = Equipment.objects.filter(is_active=True)
+    queryset = with_open_lab_stay(queryset)
+    queryset = queryset.filter(has_open_lab_stay=False)
+    return with_current_validity(queryset)
+
+
+def get_due_equipment(end_date: date):
+    return (get_active_equipment_outside_lab()
+        .filter(current_valid_until__lte=end_date)
+        .select_related(
+            'equipment_type',
+            'equipment_type__specialty',
+            'customer_site',
+            'customer_site__customer',
+        )
+        .order_by(
+            'customer_site__customer__company_name',
+            'customer_site__name',
+            'current_valid_until',
+            'serial_number',
+            'pk',
+        )
+    )

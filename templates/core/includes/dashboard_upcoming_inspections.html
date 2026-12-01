@@ -1,0 +1,115 @@
+<section class="section-block">
+    <h2 class="section-heading">
+        Upcoming and overdue inspections —
+        until {{ due_end_date|date:"d.m.Y" }}
+    </h2>
+
+    <div class="detail-card">
+
+        <dl class="dashboard-metrics">
+            <div class="dashboard-metric dashboard-metric-warning">
+                <dt>Upcoming inspections</dt>
+                <dd>{{ due_overview.upcoming_count }}</dd>
+            </div>
+
+            <div class="dashboard-metric dashboard-metric-danger">
+                <dt>Overdue equipment</dt>
+                <dd>{{ due_overview.overdue_count }}</dd>
+            </div>
+
+            <div class="dashboard-metric">
+                <dt>Unknown validity</dt>
+                <dd>{{ due_overview.unknown_validity_count }}</dd>
+            </div>
+        </dl>
+
+        <p class="dashboard-section-note">
+            Only active equipment outside the laboratory is included.
+            Equipment with unknown validity is counted separately.
+        </p>
+
+    </div>
+
+    {% for group in due_overview.customers %}
+
+        <details class="detail-card dashboard-customer dashboard-due-customer">
+
+            <summary class="dashboard-group-summary">
+                <strong>
+                    {{ group.customer.company_name }}
+                </strong>
+
+                <span class="dashboard-expand-button">
+                    {{ group.upcoming_count|add:group.overdue_count }}
+                    equipment
+                </span>
+            </summary>
+
+            <div class="dashboard-group-counts">
+                <span class="dashboard-text-warning">
+                    Upcoming: {{ group.upcoming_count }}
+                </span>
+
+                <span class="dashboard-text-danger">
+                    Overdue: {{ group.overdue_count }}
+                </span>
+            </div>
+
+            {% for site_group in group.sites %}
+
+                <details class="dashboard-site">
+
+                    <summary class="dashboard-group-summary">
+                        <strong>{{ site_group.site.name }}</strong>
+
+                        <span class="dashboard-expand-button">
+                            {% with upcoming_count=site_group.upcoming|length overdue_count=site_group.overdue|length %}
+                                {{ upcoming_count|add:overdue_count }}
+                            {% endwith %}
+                            equipment
+                        </span>
+                    </summary>
+
+                    <div class="dashboard-site-content">
+
+                        <div class="dashboard-group-counts">
+                            <span class="dashboard-text-warning">
+                                Upcoming:
+                                {{ site_group.upcoming|length }}
+                            </span>
+
+                            <span class="dashboard-text-danger">
+                                Overdue:
+                                {{ site_group.overdue|length }}
+                            </span>
+                        </div>
+
+                        {% if site_group.overdue %}
+                            {% include "core/includes/dashboard_due_equipment_table.html" with equipment_list=site_group.overdue is_overdue=True only %}
+                        {% endif %}
+
+                        {% if site_group.upcoming %}
+                            {% include "core/includes/dashboard_due_equipment_table.html" with equipment_list=site_group.upcoming is_overdue=False only %}
+                        {% endif %}
+
+                    </div>
+
+                </details>
+
+            {% endfor %}
+
+        </details>
+
+    {% empty %}
+
+        <div class="empty-state dashboard-due-customer">
+            <h3>No upcoming or overdue inspections</h3>
+
+            <p>
+                No equipment is overdue or requires inspection
+                within the selected period.
+            </p>
+        </div>
+
+    {% endfor %}
+</section>

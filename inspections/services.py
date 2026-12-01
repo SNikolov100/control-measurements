@@ -42,14 +42,18 @@ def record_inspection_event(
     )
 
 def get_assigned_employees_snapshot(inspection: Inspection) -> list[dict]:
-    return [
-        {'id': employee.pk, 'name': employee.full_name}
+    return [{'id': employee.pk, 'name': employee.full_name}
         for employee in (inspection.assigned_employees.select_related('person').order_by('pk'))
     ]
 
+
+def get_in_progress_inspections():
+    return Inspection.objects.filter(status=Inspection.Status.IN_PROGRESS)
+
+
 def get_busy_employee_ids():
-    return (Inspection.objects
-        .filter(status=Inspection.Status.IN_PROGRESS, assigned_employees__isnull=False)
+    return (get_in_progress_inspections()
+        .filter(assigned_employees__isnull=False)
         .values_list('assigned_employees__id', flat=True)
         .distinct()
     )
@@ -61,14 +65,9 @@ def get_allowed_inspection_types(equipment):
             Inspection.InspectionType.EXTRAORDINARY.value,
             Inspection.InspectionType.REPAIR.value,
         ),
-        equipment.Status.UNDER_REPAIR: (
-            Inspection.InspectionType.REPAIR.value,
-        ),
-        equipment.Status.WAITING_REINSPECTION: (
-            Inspection.InspectionType.REINSPECTION.value,
-        ),
+        equipment.Status.UNDER_REPAIR: Inspection.InspectionType.REPAIR.value,
+        equipment.Status.WAITING_REINSPECTION: Inspection.InspectionType.REINSPECTION.value,
     }
-
     return allowed_types_by_status.get(equipment.status, (),)
 
 

@@ -6,6 +6,8 @@ from uuid import uuid4
 from accounts.models import Profile, Person
 from django.contrib.auth.forms import AuthenticationForm
 
+from accounts.widgets import PersonPhotoInput
+
 AppUser = get_user_model()
 
 class AppUserRegistrationForm(BaseUserCreationForm):
@@ -100,6 +102,17 @@ class PersonForm(forms.ModelForm):
             'last_name': {'required': translate('Enter your last name.')},
             'phone': {'required': translate('Enter your phone number.')},
         }
+
+class MyProfileForm(forms.ModelForm):
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['phone'].required = True
+
+    class Meta(PersonForm.Meta):
+        fields = ('phone', 'date_of_birth', 'address', 'photo')
+        widgets = {**PersonForm.Meta.widgets, 'photo': PersonPhotoInput()}
+
 
 class AppUserLoginForm(AuthenticationForm):
     username = forms.CharField(

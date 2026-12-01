@@ -1,0 +1,76 @@
+<div class="dashboard-due-table">
+
+    {% if is_overdue %}
+        <h3 class="dashboard-subheading dashboard-text-danger">
+            Overdue equipment
+        </h3>
+    {% else %}
+        <h3 class="dashboard-subheading dashboard-text-warning">
+            Upcoming inspections
+        </h3>
+    {% endif %}
+
+    <div class="table-scroll">
+
+        <table class="data-table">
+
+            <thead>
+                <tr>
+                    <th>Equipment</th>
+                    <th>Model</th>
+                    <th>Serial number</th>
+                    <th>Inventory number</th>
+                    <th>Valid until</th>
+                    <th>Inspection status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for equipment in equipment_list %}
+
+                    <tr>
+                        <td>
+                            <a href="{% url 'equipment:detail' equipment.slug %}">
+                                {{ equipment.equipment_type.name }}
+                            </a>
+                        </td>
+
+                        <td>
+                            {{ equipment.model_name|default:"—" }}
+                        </td>
+
+                        <td>
+                            {{ equipment.serial_number }}
+                        </td>
+
+                        <td>
+                            {{ equipment.inventory_number|default:"—" }}
+                        </td>
+
+                        <td>
+                            {{ equipment.current_valid_until|date:"d.m.Y" }}
+                        </td>
+
+                        <td>
+                            {% if is_overdue %}
+                                <span class="dashboard-text-danger">
+                                    Overdue
+                                </span>
+                            {% else %}
+                                <span class="dashboard-text-warning">
+                                    Upcoming
+                                </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>

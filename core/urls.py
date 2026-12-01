@@ -6,6 +6,7 @@ app_name = 'core'
 
 urlpatterns = [
     path('', views.home, name='home'),
+    path('dashboard/', views.LaboratoryDashboardView.as_view(), name='laboratory-dashboard'),
     path('settings/', include([
         path('company/', views.CompanySettingsView.as_view(), name='company-settings'),
         path('system/', views.SystemSettingsView.as_view(), name='system-settings'),

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load form_tags %}
+
+{% block title %}
+    My profile | Control Measurements
+{% endblock %}
+
+{% block breadcrumbs %}
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <ol class="breadcrumbs-list">
+            <li>
+                <a href="{% url 'core:home' %}">Home</a>
+            </li>
+            <li aria-current="page">My profile</li>
+        </ol>
+    </nav>
+{% endblock %}
+
+{% block content %}
+
+<header class="page-header">
+    <div>
+        <h1 class="page-title">My profile</h1>
+        <p class="page-description">
+            View your account and manage your personal information.
+        </p>
+    </div>
+</header>
+
+<div class="form-layout form-container">
+
+    <section class="form-card">
+        <div class="form-card-header">
+            <h2 class="form-card-title">Account information</h2>
+        </div>
+
+        <dl class="detail-list">
+            <dt>Username</dt>
+            <dd>{{ request.user.username|default:"—" }}</dd>
+
+            <dt>Email</dt>
+            <dd>{{ request.user.email }}</dd>
+
+            <dt>Full name</dt>
+            <dd>{{ object.get_full_name }}</dd>
+        </dl>
+    </section>
+
+    <section class="form-card">
+        <div class="form-card-header">
+            <h2 class="form-card-title">Personal information</h2>
+
+            <p class="form-card-description">
+                Changes to your personal information are also
+                reflected in your linked employee record.
+            </p>
+
+            <p class="form-card-description">
+                Fields marked with an asterisk (*) are required.
+            </p>
+        </div>
+
+        <form method="post"
+              enctype="multipart/form-data"
+              novalidate>
+
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="form-non-field-errors">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <div class="form-fields">
+                {% render_field form.phone %}
+                {% render_field form.date_of_birth %}
+                {% render_field form.address %}
+                {% render_field form.photo css_class="employee-photo-field" %}
+            </div>
+
+            <div class="form-actions">
+                <button class="button button-primary"
+                        type="submit">
+                    Save changes
+                </button>
+
+                <a class="button" href="{% url 'core:home' %}">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </section>
+
+</div>
+
+{% endblock %}

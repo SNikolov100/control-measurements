@@ -1,0 +1,39 @@
+<div class="employee-photo-input">
+
+    {% if widget.is_initial %}
+        <div class="employee-current-photo">
+
+            <img class="employee-current-photo-image"
+                 src="{{ widget.value.url }}"
+                 alt="Current profile photo">
+
+            <div class="employee-current-photo-info">
+                <strong>Current photo</strong>
+                <span>
+                    Select another file to replace
+                    your current photo.
+                </span>
+            </div>
+
+        </div>
+
+        {% if not widget.required %}
+            <label class="person-photo-clear"
+                   for="{{ widget.checkbox_id }}">
+
+                <input type="checkbox"
+                       name="{{ widget.checkbox_name }}"
+                       id="{{ widget.checkbox_id }}"
+                       {% if widget.attrs.disabled %}disabled{% endif %}
+                       {% if widget.attrs.checked %}checked{% endif %}>
+
+                <span>Remove current photo</span>
+
+            </label>
+        {% endif %}
+
+    {% endif %}
+
+    {% include "django/forms/widgets/input.html" %}
+
+</div>

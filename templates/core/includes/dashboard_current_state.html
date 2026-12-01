@@ -1,0 +1,54 @@
+<section class="section-block">
+    <h2 class="section-heading">
+        Current laboratory state
+    </h2>
+
+    <div class="detail-card">
+        <h3 class="dashboard-subheading">
+            Equipment
+        </h3>
+
+        <dl class="dashboard-metrics">
+            <div class="dashboard-metric">
+                <dt>Equipment in laboratory</dt>
+                <dd>{{ current_summary.total_equipment }}</dd>
+            </div>
+
+            <div class="dashboard-metric dashboard-metric-success">
+                <dt>Ready for handover</dt>
+                <dd>{{ current_summary.ready_for_handover }}</dd>
+            </div>
+
+            <div class="dashboard-metric dashboard-metric-warning">
+                <dt>Not ready for handover</dt>
+                <dd>{{ current_summary.not_ready_for_handover }}</dd>
+            </div>
+
+            <div class="dashboard-metric">
+                <dt>Without completed activity</dt>
+                <dd>{{ current_summary.without_completed_activity }}</dd>
+            </div>
+        </dl>
+
+        <h3 class="dashboard-subheading">
+            Current activities
+        </h3>
+
+        <dl class="dashboard-metrics">
+            <div class="dashboard-metric">
+                <dt>Pending</dt>
+                <dd>{{ current_summary.pending_activities }}</dd>
+            </div>
+
+            <div class="dashboard-metric dashboard-metric-info">
+                <dt>In progress</dt>
+                <dd>{{ current_summary.in_progress_activities }}</dd>
+            </div>
+
+            <div class="dashboard-metric dashboard-metric-warning">
+                <dt>Interrupted</dt>
+                <dd>{{ current_summary.interrupted_activities }}</dd>
+            </div>
+        </dl>
+    </div>
+</section>

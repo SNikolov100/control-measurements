@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load form_tags access_tags %}
+
+{% block title %}
+    Laboratory Dashboard | Control Measurements
+{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <div>
+            <h1 class="page-title">
+                Laboratory Dashboard
+            </h1>
+
+            <p class="page-description">
+                Overview of laboratory activities,
+                equipment and employee workload.
+            </p>
+        </div>
+
+        <div class="page-actions">
+            <a class="button"
+               href="{{ request.get_full_path }}">
+                Refresh dashboard
+            </a>
+        </div>
+    </header>
+
+    <div class="dashboard-overview">
+
+        <div class="dashboard-daily-column">
+            {% include "core/includes/dashboard_daily_activity.html" with daily_summary=daily_summary report_date=report_date only %}
+        </div>
+
+        <div class="dashboard-current-column">
+            {% include "core/includes/dashboard_current_state.html" with current_summary=current_summary only %}
+        </div>
+
+        <section class="dashboard-filter-column">
+            <h2 class="section-heading">
+                Dashboard filters
+            </h2>
+
+            <div class="detail-card">
+                <form method="get"
+                      action="{% url 'core:laboratory-dashboard' %}">
+
+                    {{ filter_form.non_field_errors }}
+
+                    <div class="dashboard-filter-fields">
+                        {% render_field filter_form.report_date %}
+                        {% render_field filter_form.due_end_date %}
+                    </div>
+
+                    <div class="dashboard-filter-actions">
+                        <button type="submit"
+                                class="button button-primary">
+                            Apply filters
+                        </button>
+
+                        <a class="button"
+                           href="{% url 'core:laboratory-dashboard' %}">
+                            Reset filters
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+    </div>
+    {% can_access 'equipment:handover-equipment' as can_handover %}
+    {% include "core/includes/dashboard_customers.html" with customer_groups=customer_groups can_handover=can_handover only %}
+    {% include "core/includes/dashboard_upcoming_inspections.html" with due_overview=due_overview due_end_date=due_end_date only %}
+    {% include "core/includes/dashboard_employee_workload.html" with employee_workload=employee_workload only %}
+{% endblock %}

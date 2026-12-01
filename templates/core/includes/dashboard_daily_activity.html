@@ -1,0 +1,36 @@
+<section class="section-block">
+    <h2 class="section-heading">
+        Daily laboratory activity — {{ report_date|date:"d.m.Y" }}
+    </h2>
+
+    <div class="detail-card">
+        <dl class="dashboard-metrics">
+            <div class="dashboard-metric">
+                <dt>Received equipment</dt>
+                <dd>{{ daily_summary.received_equipment }}</dd>
+            </div>
+
+            <div class="dashboard-metric">
+                <dt>Completed activities</dt>
+                <dd>{{ daily_summary.completed_activities }}</dd>
+            </div>
+
+            <div class="dashboard-metric">
+                <dt>Handed over equipment</dt>
+                <dd>{{ daily_summary.handed_over_equipment }}</dd>
+            </div>
+        </dl>
+
+        <dl class="dashboard-metrics">
+            <div class="dashboard-metric dashboard-metric-success">
+                <dt>Successful activities</dt>
+                <dd>{{ daily_summary.successful_activities }}</dd>
+            </div>
+
+            <div class="dashboard-metric dashboard-metric-danger">
+                <dt>Unsuccessful activities</dt>
+                <dd>{{ daily_summary.unsuccessful_activities }}</dd>
+            </div>
+        </dl>
+    </div>
+</section>

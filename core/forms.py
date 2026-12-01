@@ -2,6 +2,8 @@ from django import forms
 from .models import Specialty, CompanySettings, SystemSettings
 from .base_forms import DeleteConfirmationForm
 from django.utils.translation import gettext_lazy as translate
+from datetime import date, timedelta
+from django.utils import timezone
 
 class SpecialtyBaseForm(forms.ModelForm):
     class Meta:
@@ -187,3 +189,41 @@ class SystemSettingsForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['workday_start'].input_formats = ['%H:%M']
         self.fields['workday_end'].input_formats = ['%H:%M']
+
+
+class DashboardFilterForm(forms.Form):
+    report_date = forms.DateField(
+        required=False,
+        label=translate('Report date'),
+        widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+    )
+    due_end_date = forms.DateField(
+        required=False,
+        label=translate('Valid until'),
+        widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+    )
+
+    def __init__(self, *args, today: date | None = None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.today = today if today is not None else timezone.localdate()
+        self.default_due_end_date = self.today + timedelta(days=14)
+        self.initial.setdefault('report_date', self.today)
+        self.initial.setdefault('due_end_date', self.default_due_end_date)
+        self.fields['report_date'].widget.attrs['max'] = self.today.isoformat()
+        self.fields['due_end_date'].widget.attrs['min'] = self.today.isoformat()
+
+    def clean_report_date(self):
+        report_date = self.cleaned_data['report_date'] or self.today
+
+        if report_date > self.today:
+            raise forms.ValidationError(translate('Report date cannot be in the future.'))
+
+        return report_date
+
+    def clean_due_end_date(self):
+        due_end_date = self.cleaned_data['due_end_date'] or self.default_due_end_date
+
+        if due_end_date < self.today:
+            raise forms.ValidationError(translate('End date cannot precede today.'))
+
+        return due_end_date

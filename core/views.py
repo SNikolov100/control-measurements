@@ -2,22 +2,64 @@ from core.view_mixins import PermissionAwareSuccessMixin
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render, redirect
 from django.urls import reverse_lazy
-from django.views.generic import CreateView, UpdateView, DeleteView, FormView, ListView
-from .forms import (SpecialtyCreateForm, SpecialtyEditForm,
-                    SpecialtyDeleteForm, CompanySettingsForm,
-                    SystemSettingsForm)
+from django.views.generic import CreateView, UpdateView, DeleteView, FormView, ListView, TemplateView
+from .forms import (SpecialtyCreateForm, SpecialtyEditForm, SpecialtyDeleteForm, CompanySettingsForm,
+    SystemSettingsForm, DashboardFilterForm)
 from .models import Specialty, CompanySettings, SystemSettings
 from .view_mixins import SingleRecordFormViewMixin, ConfirmedDeleteMixin, PaginationMixin, SearchMixin
 from accounts.access import get_access_state
 from django.utils.translation import gettext_lazy as translate
+from django.contrib.auth.mixins import UserPassesTestMixin
+from django.utils import timezone
+from accounts.permissions import can_access_view
+from .selectors import (get_current_lab_stays, get_current_lab_summary, group_lab_stays_by_customer,
+    get_daily_lab_summary, get_inspection_due_overview, get_employee_workload)
 
 def home(request: HttpRequest) -> HttpResponse:
     access_state = get_access_state(request.user)
-    if (access_state == 'ready'
-            and not request.user.is_superuser
-            and request.user.has_perm('inspections.view_inspection')):
+
+    if can_access_view(request.user, 'core:laboratory-dashboard', access_state=access_state):
+        return redirect('core:laboratory-dashboard')
+
+    if can_access_view(request.user, 'inspections:list', access_state=access_state):
         return redirect('inspections:list')
+
     return render(request, 'core/home.html')
+
+
+class LaboratoryDashboardView(UserPassesTestMixin, TemplateView):
+    template_name = 'core/laboratory_dashboard.html'
+
+    def test_func(self):
+        return can_access_view(self.request.user, 'core:laboratory-dashboard', self.request.method)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        today = timezone.localdate()
+        form = DashboardFilterForm(self.request.GET or None, today=today)
+        cleaned_data = {}
+
+        if form.is_bound:
+            form.is_valid()
+            cleaned_data = form.cleaned_data
+
+        report_date = cleaned_data.get('report_date', today)
+        due_end_date = cleaned_data.get('due_end_date', form.default_due_end_date)
+        lab_stays = get_current_lab_stays()
+
+        context.update({
+            'filter_form': form,
+            'today': today,
+            'report_date': report_date,
+            'due_end_date': due_end_date,
+            'current_summary': get_current_lab_summary(lab_stays),
+            'customer_groups': group_lab_stays_by_customer(lab_stays),
+            'daily_summary': get_daily_lab_summary( report_date),
+            'due_overview': get_inspection_due_overview(today=today, end_date=due_end_date),
+            'employee_workload': get_employee_workload(),
+        })
+
+        return context
 
 class SpecialtyListView(SearchMixin, PaginationMixin, ListView):
     model = Specialty
