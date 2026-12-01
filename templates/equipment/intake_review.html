@@ -21,18 +21,22 @@
             Selected equipment:
             <strong>{{ selected_count }}</strong>
         </p>
-
+        <p>
+            Delivered by:
+            <strong>{{ intake_contact.full_name|default:"-" }}</strong>
+        </p>
         <h2>Common intake notes</h2>
 
         {{ common_notes|default:"-"|linebreaksbr }}
     </section>
 
     <section class="detail-card">
-        <table>
+        <table class="data-table">
             <thead>
                 <tr>
                     <th>Equipment</th>
                     <th>Serial number</th>
+                    <th>Inventory number</th>
                     <th>Activity</th>
                     <th>Individual intake notes</th>
                     <th>Activity notes</th>
@@ -43,7 +47,8 @@
                 {% for row in rows %}
                     <tr>
                         <td>{{ row.equipment.equipment_type.name }}</td>
-                        <td>{{ row.equipment.serial_number }}</td>
+                        <td>{{ row.equipment.serial_number|default:"-" }}</td>
+                        <td>{{ row.equipment.inventory_number|default:"-" }}</td>
                         <td>{{ row.activity }}</td>
                         <td>{{ row.stay_notes|default:"-"|linebreaksbr }}</td>
                         <td>{{ row.inspection_notes|default:"-"|linebreaksbr }}</td>

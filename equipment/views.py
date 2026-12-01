@@ -1,29 +1,33 @@
-from core.view_mixins import PermissionAwareSuccessMixin
+from datetime import datetime
 from django.views.generic import CreateView, UpdateView, DeleteView, ListView, DetailView
-
 from inspections.models import Inspection
 from .forms import (EquipmentTypeEditForm, EquipmentTypeCreateForm, EquipmentTypeDeleteForm,CustomerSiteEquipmentCreateForm,
-                    IntakeActivityFormSet, EquipmentCreateForm, EquipmentEditForm, IntakeCustomerForm,
-                    IntakeCustomerSiteForm, IntakeEquipmentSelectionForm, IntakeCommonNotesForm, IntakeBulkActivityForm)
-from .models import Equipment, EquipmentType
+    IntakeActivityFormSet, EquipmentCreateForm, EquipmentEditForm, IntakeCustomerForm, HandoverEquipmentSelectionForm,
+    IntakeCustomerSiteForm, IntakeEquipmentSelectionForm, IntakeCommonNotesForm, IntakeBulkActivityForm, HandoverCommonForm,
+    HandoverItemFormSet)
+from .models import Equipment, EquipmentType, EquipmentLabStay
 from django.urls import reverse_lazy, reverse
-from core.view_mixins import ConfirmedDeleteMixin, PaginationMixin, SearchMixin, StatusFilterMixin
+from core.view_mixins import ConfirmedDeleteMixin, PaginationMixin, SearchMixin, StatusFilterMixin, PermissionAwareSuccessMixin
 from .view_mixins import EquipmentRegistrationMixin
 from django.utils.translation import gettext_lazy as translate
-from .selectors import with_current_validity, with_open_lab_stay, with_open_activity, get_intake_equipment, filter_intake_eligible
+from .selectors import (with_current_validity, with_open_lab_stay, with_open_activity, get_intake_equipment,
+    filter_intake_eligible, get_handover_lab_stays, is_ready_for_handover, with_latest_stay_completion)
 from django.shortcuts import redirect, get_object_or_404
 from django.views.generic import FormView
-from customers.models import Customer, CustomerSite
+from customers.models import Customer, CustomerSite, CustomerContact
 from inspections.services import get_allowed_inspection_types
 from django.contrib import messages
 from django.views.generic import TemplateView
 from django.http import HttpResponseBadRequest
 from dataclasses import asdict
-from .services import IntakeItem, receive_equipment_batch
-from django.core.exceptions import PermissionDenied
-from django.core.exceptions import ValidationError
+from .services import IntakeItem, receive_equipment_batch, HandoverItem, handover_equipment_batch
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.utils.dateparse import parse_datetime
+import logging
+from django.db import DatabaseError, InterfaceError
 
+
+logger = logging.getLogger(__name__)
 
 class EquipmentTypeListView(SearchMixin, PaginationMixin, ListView):
     model = EquipmentType
@@ -73,6 +77,7 @@ class EquipmentListView(StatusFilterMixin, SearchMixin, PaginationMixin, ListVie
     context_object_name = 'equipment_items'
     status_choices = Equipment.Status
     new_activity_filter = 'new_activity'
+    returned_without_activity_filter = 'returned_without_activity'
     search_fields = (
         'serial_number__icontains',
         'inventory_number__icontains',
@@ -92,18 +97,24 @@ class EquipmentListView(StatusFilterMixin, SearchMixin, PaginationMixin, ListVie
     def get_status_filters(self):
         filters = super().get_status_filters()
         filters.append({'value': self.new_activity_filter, 'label': translate('New activity')})
+        filters.append({'value': self.returned_without_activity_filter, 'label': translate('Returned without completed activity')})
         return filters
 
     def filter_by_status(self, queryset, status):
         if status == self.new_activity_filter:
             queryset = with_open_lab_stay(queryset)
             queryset = with_open_activity(queryset)
-
             return queryset.filter(
                 has_open_lab_stay=True,
                 has_open_activity=False,
                 status__in=(Equipment.Status.IN_SERVICE, Equipment.Status.UNDER_REPAIR, Equipment.Status.WAITING_REINSPECTION),
             )
+
+        if status == self.returned_without_activity_filter:
+            queryset = with_open_lab_stay(queryset)
+            queryset = with_latest_stay_completion(queryset)
+            return queryset.filter(has_open_lab_stay=False, latest_stay_has_completed_activity=False)
+
         return super().filter_by_status(queryset, status)
 
     def get_queryset(self):
@@ -115,7 +126,8 @@ class EquipmentListView(StatusFilterMixin, SearchMixin, PaginationMixin, ListVie
                 )
         queryset = with_current_validity(queryset)
         queryset = with_open_activity(queryset)
-        return with_open_lab_stay(queryset)
+        queryset = with_open_lab_stay(queryset)
+        return with_latest_stay_completion(queryset)
 
 class EquipmentCreateView(PermissionAwareSuccessMixin, EquipmentRegistrationMixin, CreateView):
     model = Equipment
@@ -158,31 +170,59 @@ class EquipmentDetailView(DetailView):
         )
         queryset = with_current_validity(queryset)
         queryset = with_open_activity(queryset)
-        return with_open_lab_stay(queryset)
+        queryset = with_open_lab_stay(queryset)
+        return with_latest_stay_completion(queryset)
 
 
-class IntakeCustomerView(FormView):
+class EquipmentCustomerSelectionView(FormView):
     form_class = IntakeCustomerForm
     template_name = 'equipment/intake_customer.html'
+    workflow_title = ''
+    page_description = ''
+    equipment_url_name = ''
+    site_url_name = ''
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['workflow_title'] = self.workflow_title
+        context['page_description'] = self.page_description
+        return context
 
     def form_valid(self, form):
         customer = form.cleaned_data['customer']
         site_form = IntakeCustomerSiteForm(customer=customer)
-        sites = list( site_form.fields['customer_site'].queryset[:2])
+        sites = list(site_form.fields['customer_site'].queryset[:2])
 
         if not sites:
             form.add_error('customer', translate('This customer has no active sites.'))
             return self.form_invalid(form)
 
         if len(sites) == 1:
-            return redirect('equipment:intake-equipment', customer_site_id=sites[0].pk)
+            return redirect(self.equipment_url_name, customer_site_id=sites[0].pk)
 
-        return redirect('equipment:intake-site', customer_id=customer.pk)
+        return redirect(self.site_url_name, customer_id=customer.pk)
 
 
-class IntakeCustomerSiteView(FormView):
+class IntakeCustomerView(EquipmentCustomerSelectionView):
+    workflow_title = translate('Equipment intake')
+    page_description = translate('Select the customer whose equipment is being received.')
+    equipment_url_name = 'equipment:intake-equipment'
+    site_url_name = 'equipment:intake-site'
+
+
+class HandoverCustomerView(EquipmentCustomerSelectionView):
+    workflow_title = translate('Equipment handover')
+    page_description = translate('Select the customer whose equipment is being handed over.')
+    equipment_url_name = 'equipment:handover-equipment'
+    site_url_name = 'equipment:handover-site'
+
+
+class EquipmentCustomerSiteSelectionView(FormView):
     form_class = IntakeCustomerSiteForm
     template_name = 'equipment/intake_customer_site.html'
+    workflow_title = ''
+    customer_url_name = ''
+    equipment_url_name = ''
 
     def dispatch(self, request, *args, **kwargs):
         self.customer = get_object_or_404(Customer, pk=kwargs['customer_id'], is_active=True)
@@ -194,10 +234,10 @@ class IntakeCustomerSiteView(FormView):
 
         if not sites:
             messages.warning(request, translate('This customer has no active sites.'))
-            return redirect('equipment:intake-customer')
+            return redirect(self.customer_url_name)
 
         if len(sites) == 1:
-            return redirect('equipment:intake-equipment', customer_site_id=sites[0].pk)
+            return redirect(self.equipment_url_name, customer_site_id=sites[0].pk)
 
         return self.render_to_response(self.get_context_data(form=form))
 
@@ -209,11 +249,235 @@ class IntakeCustomerSiteView(FormView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['customer'] = self.customer
+        context['workflow_title'] = self.workflow_title
+        context['customer_url_name'] = self.customer_url_name
         return context
 
     def form_valid(self, form):
         customer_site = form.cleaned_data['customer_site']
-        return redirect('equipment:intake-equipment', customer_site_id=customer_site.pk)
+        return redirect(self.equipment_url_name, customer_site_id=customer_site.pk)
+
+
+class IntakeCustomerSiteView(EquipmentCustomerSiteSelectionView):
+    workflow_title = translate('Equipment intake')
+    customer_url_name = 'equipment:intake-customer'
+    equipment_url_name = 'equipment:intake-equipment'
+
+
+class HandoverCustomerSiteView(EquipmentCustomerSiteSelectionView):
+    workflow_title = translate('Equipment handover')
+    customer_url_name = 'equipment:handover-customer'
+    equipment_url_name = 'equipment:handover-equipment'
+
+
+class HandoverEquipmentView(StatusFilterMixin, SearchMixin, ListView):
+    model = EquipmentLabStay
+    template_name = 'equipment/handover_equipment.html'
+    context_object_name = 'lab_stays'
+    status_parameter = 'readiness'
+    search_fields = (
+        'equipment__serial_number__icontains',
+        'equipment__inventory_number__icontains',
+        'equipment__model_name__icontains',
+        'equipment__equipment_type__name__icontains',
+        'equipment__equipment_type__short_name__icontains',
+        'equipment__equipment_type__specialty__name__icontains',
+    )
+
+    def dispatch(self, request, *args, **kwargs):
+        self.customer_site = get_object_or_404(CustomerSite.objects.select_related('customer'), pk=kwargs['customer_site_id'], is_active=True, customer__is_active=True)
+        self.queryset = get_handover_lab_stays(customer_site_id=self.customer_site.pk)
+        return super().dispatch(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        if request.POST.get('action') == 'clear':
+            request.session.pop('handover_selection', None)
+            return redirect(request.get_full_path())
+
+        form = HandoverEquipmentSelectionForm(request.POST, customer_site=self.customer_site)
+        if form.is_valid():
+            selection = request.session.get('handover_selection', {})
+            if selection.get('lab_stay_ids') and selection.get('customer_site_id') != self.customer_site.pk:
+                form.add_error(None, translate('Clear the previous handover selection before selecting equipment from another site.'))
+            else:
+                selected_ids = set(selection.get('lab_stay_ids', []))
+                selected_ids.update(stay.pk for stay in form.cleaned_data['lab_stays'])
+                request.session['handover_selection'] = {'customer_site_id': self.customer_site.pk, 'lab_stay_ids': sorted(selected_ids)}
+                return redirect(request.get_full_path())
+
+        self.object_list = self.get_queryset()
+        return self.render_to_response(self.get_context_data(selection_form=form))
+
+    def get_status_filters(self):
+        return [
+            {'value': 'ready', 'label': translate('Ready for handover')},
+            {'value': 'not_ready', 'label': translate('Not ready for handover')},
+            {'value': 'all', 'label': translate('All in laboratory')},
+        ]
+
+    def get_status_filter(self):
+        selected_filter = super().get_status_filter()
+        valid_filters = {item['value'] for item in self.get_status_filters()}
+        if selected_filter not in valid_filters:
+            return 'ready'
+        return selected_filter
+
+    def filter_by_status(self, queryset, status_filter):
+        lab_stays = list(queryset)
+        for stay in lab_stays:
+            stay.ready_for_handover = is_ready_for_handover(stay)
+
+        if status_filter == 'ready':
+            return [stay for stay in lab_stays if stay.ready_for_handover]
+
+        if status_filter == 'not_ready':
+            return [stay for stay in lab_stays if not stay.ready_for_handover]
+
+        return lab_stays
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['customer_site'] = self.customer_site
+        context['customer'] = self.customer_site.customer
+        selection = self.request.session.get('handover_selection', {})
+        selected_ids = selection.get('lab_stay_ids', [])
+        has_other_site_selection = bool(selected_ids and selection.get('customer_site_id') != self.customer_site.pk)
+
+        if has_other_site_selection:
+            selected_ids = []
+
+        context['selected_ids'] = selected_ids
+        context['selected_count'] = len(selected_ids)
+        context['has_other_site_selection'] = has_other_site_selection
+
+        for stay in context['lab_stays']:
+            stay.is_selected_for_handover = stay.pk in selected_ids
+            stay.can_be_selected = not stay.is_selected_for_handover and not has_other_site_selection and not stay.has_active_activity
+
+        context['has_selectable_equipment'] = any(stay.can_be_selected for stay in context['lab_stays'])
+        return context
+
+
+class HandoverReviewView(TemplateView):
+    template_name = 'equipment/handover_review.html'
+
+    def dispatch(self, request, *args, **kwargs):
+        self.customer_site = get_object_or_404(CustomerSite.objects.select_related('customer'), pk=kwargs['customer_site_id'], is_active=True, customer__is_active=True)
+        selection = request.session.get('handover_selection', {})
+        selected_ids = selection.get('lab_stay_ids', [])
+
+        if not selected_ids or selection.get('customer_site_id') != self.customer_site.pk:
+            messages.warning(request, translate('Select equipment for handover first.'))
+            return self.redirect_to_selection()
+
+        self.lab_stays = list(get_handover_lab_stays(customer_site_id=self.customer_site.pk).filter(pk__in=selected_ids).order_by('pk'))
+
+        if len(self.lab_stays) != len(selected_ids):
+            messages.warning(request, translate('Some selected equipment is no longer available. Clear the selection and select equipment again.'))
+            return self.redirect_to_selection()
+
+        if any(stay.has_active_activity for stay in self.lab_stays):
+            messages.warning(request, translate('An activity is in progress on selected equipment. Interrupt or complete the activity, or clear the selection and select equipment again.'))
+            return self.redirect_to_selection()
+
+        return super().dispatch(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        common_form = HandoverCommonForm(request.POST, customer_site=self.customer_site)
+        formset = HandoverItemFormSet(request.POST, lab_stays=self.lab_stays)
+        common_form_valid = common_form.is_valid()
+        formset_valid = formset.is_valid()
+
+        if not common_form_valid or not formset_valid:
+            return self.render_to_response(self.get_context_data(common_form=common_form, formset=formset))
+
+        items = tuple(
+            HandoverItem(
+                equipment_id=form.lab_stay.equipment_id,
+                lab_stay_id=form.lab_stay.pk,
+                handover_reason=form.cleaned_data['handover_reason'],
+            )
+            for form in formset
+        )
+
+        contact = common_form.cleaned_data['handover_contact']
+
+        try:
+            handed_over_stays = handover_equipment_batch(
+                customer_site_id=self.customer_site.pk,
+                items=items,
+                actor=request.user,
+                handover_contact_id=contact.pk,
+                handover_notes=common_form.cleaned_data['handover_notes'],
+            )
+
+        except ValidationError as exc:
+            common_form.add_error(None, exc)
+            return self.render_to_response(self.get_context_data(common_form=common_form, formset=formset))
+
+        except DatabaseError:
+            logger.exception('Handover database error for customer site %s', self.customer_site.pk)
+            messages.error(request, translate('The handover result could not be confirmed. Check the equipment status before trying again.'))
+            return self.redirect_to_selection()
+
+        request.session['handover_result'] = {
+            'customer_site_id': self.customer_site.pk,
+            'handed_over_at': (handed_over_stays[0].handed_over_at.isoformat()),
+            'handover_contact_name': (handed_over_stays[0].handover_contact.full_name),
+            'handover_notes': handed_over_stays[0].handover_notes,
+            'handed_over_items': [{'equipment_id': stay.equipment_id, 'lab_stay_id': stay.pk, 'handover_reason': stay.handover_reason} for stay in handed_over_stays
+            ],
+        }
+        request.session.pop('handover_selection', None)
+
+        return redirect('equipment:handover-result', customer_site_id=self.customer_site.pk)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['customer_site'] = self.customer_site
+        context['customer'] = self.customer_site.customer
+        context['selected_count'] = len(self.lab_stays)
+
+        if 'common_form' not in context:
+            context['common_form'] = HandoverCommonForm(customer_site=self.customer_site)
+
+        if 'formset' not in context:
+            context['formset'] = HandoverItemFormSet(lab_stays=self.lab_stays)
+
+        return context
+
+    def redirect_to_selection(self):
+        return redirect('equipment:handover-equipment', customer_site_id=self.customer_site.pk)
+
+
+class HandoverResultView(TemplateView):
+    template_name = 'equipment/handover_result.html'
+
+    def dispatch(self, request, *args, **kwargs):
+        self.customer_site = get_object_or_404(CustomerSite.objects.select_related('customer'), pk=kwargs['customer_site_id'])
+        self.result = request.session.get('handover_result', {})
+
+        if self.result.get('customer_site_id') != self.customer_site.pk or not self.result.get('handed_over_items'):
+            messages.warning(request, translate('No handover result is available.'))
+            return redirect('equipment:handover-equipment', customer_site_id=self.customer_site.pk)
+
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        handed_over_items = self.result['handed_over_items']
+        equipment_ids = [item['equipment_id'] for item in handed_over_items]
+        equipment_by_id = (Equipment.objects.select_related('equipment_type').in_bulk(equipment_ids))
+        result_items = [{**item, 'equipment': equipment_by_id.get(item['equipment_id'])} for item in handed_over_items]
+
+        context['customer_site'] = self.customer_site
+        context['customer'] = self.customer_site.customer
+        context['handed_over_at'] = datetime.fromisoformat(self.result['handed_over_at'])
+        context['handover_contact_name'] = (self.result['handover_contact_name'])
+        context['handover_notes'] = self.result.get('handover_notes', '')
+        context['handed_over_count'] = len(handed_over_items)
+        context['result_items'] = result_items
+        return context
 
 class IntakeEquipmentView(StatusFilterMixin, SearchMixin, ListView):
     model = Equipment
@@ -373,8 +637,12 @@ class IntakeActivitiesView(TemplateView):
 
         if 'common_notes_form' not in context:
             context['common_notes_form'] = IntakeCommonNotesForm(
+                customer_site=self.customer_site,
                 prefix='common',
-                initial={'common_notes': configuration.get('common_notes', '')},
+                initial={
+                    'common_notes': configuration.get('common_notes', ''),
+                    'intake_contact': configuration.get('intake_contact_id'),
+                },
             )
 
         if 'bulk_activity_form' not in context:
@@ -413,7 +681,7 @@ class IntakeActivitiesView(TemplateView):
             return HttpResponseBadRequest('Invalid intake form count.')
 
         bulk_activity_form = IntakeBulkActivityForm(data=request.POST, equipment_items=self.equipment_items, prefix='bulk')
-        common_notes_form = IntakeCommonNotesForm(data=request.POST, prefix='common')
+        common_notes_form = IntakeCommonNotesForm(data=request.POST, customer_site=self.customer_site, prefix='common')
         bulk_is_valid = bulk_activity_form.is_valid()
         initial = []
         applied_count = 0
@@ -452,7 +720,7 @@ class IntakeActivitiesView(TemplateView):
 
     def review_intake(self, request):
         formset = IntakeActivityFormSet(data=request.POST, equipment_items=self.equipment_items)
-        common_notes_form = IntakeCommonNotesForm(data=request.POST, prefix='common')
+        common_notes_form = IntakeCommonNotesForm(data=request.POST, customer_site=self.customer_site, prefix='common')
         formset_is_valid = formset.is_valid()
         common_notes_is_valid = common_notes_form.is_valid()
 
@@ -461,8 +729,10 @@ class IntakeActivitiesView(TemplateView):
 
         items = tuple(IntakeItem(**item_data) for item_data in formset.cleaned_data)
         selection = request.session['intake_selection']
+        intake_contact = common_notes_form.cleaned_data['intake_contact']
         selection['configuration'] = {
             'common_notes': common_notes_form.cleaned_data['common_notes'],
+            'intake_contact_id': intake_contact.pk if intake_contact else None,
             'items': [asdict(item) for item in items],
         }
         request.session['intake_selection'] = selection
@@ -496,6 +766,15 @@ class IntakeReviewView(TemplateView):
             messages.warning(request, translate('Please review your equipment selection.'))
             return redirect('equipment:intake-equipment', customer_site_id=customer_site.pk)
 
+        intake_contact = None
+        intake_contact_id = configuration.get('intake_contact_id')
+
+        if intake_contact_id is not None:
+            intake_contact = CustomerContact.objects.filter(pk=intake_contact_id, site=customer_site, is_active=True).first()
+            if intake_contact is None:
+                messages.warning(request, translate('Please select a valid responsible contact.'))
+                return redirect('equipment:intake-activities', customer_site_id=customer_site.pk)
+
         activity_labels = dict(Inspection.InspectionType.choices)
         rows = [
             {'equipment': equipment_by_id[item['equipment_id']],
@@ -511,6 +790,7 @@ class IntakeReviewView(TemplateView):
                 customer_site=customer_site,
                 rows=rows,
                 selected_count=len(rows),
+                intake_contact=intake_contact,
                 common_notes=configuration['common_notes'],
             )
         )
@@ -519,11 +799,13 @@ class IntakeReviewView(TemplateView):
         if request.POST.get('action') != 'confirm':
             return HttpResponseBadRequest('Invalid intake action.')
 
-        customer_site = get_object_or_404(CustomerSite.objects.select_related('customer'),
+        customer_site = get_object_or_404(
+            CustomerSite.objects.select_related('customer'),
             pk=kwargs['customer_site_id'],
             is_active=True,
             customer__is_active=True,
         )
+
         selection = request.session.get('intake_selection', {})
         configuration = selection.get('configuration', {})
         items_data = configuration.get('items', [])
@@ -536,28 +818,39 @@ class IntakeReviewView(TemplateView):
         items = tuple(IntakeItem(**item_data) for item_data in items_data)
 
         try:
-            result = receive_equipment_batch(
+            inspections = receive_equipment_batch(
                 customer_site_id=customer_site.pk,
                 items=items,
                 actor=request.user,
                 common_notes=configuration['common_notes'],
+                intake_contact_id=configuration.get('intake_contact_id'),
             )
 
         except ValidationError as exc:
             messages.error(request, ' '.join(exc.messages))
-            return redirect('equipment:intake-review',  customer_site_id=customer_site.pk)
+            return redirect('equipment:intake-review', customer_site_id=customer_site.pk)
 
-        result_data = asdict(result)
-        result_data['received_at'] = result.received_at.isoformat()
-        result_data.update({
-            'total_count': result.total_count,
-            'received_count': result.received_count,
-            'rejected_count': result.rejected_count,
-            'not_processed_count': result.not_processed_count,
-            'unknown_count': result.unknown_count,
-            'is_interrupted': result.is_interrupted,
-        })
-        request.session['intake_result'] = result_data
+        except (DatabaseError, InterfaceError) as exc:
+            logger.error('Database error during intake. Customer site ID: %s. Error type: %s.', customer_site.pk, type(exc).__name__)
+            messages.error(request, translate('The intake result could not be confirmed. Verify the equipment status before retrying.'))
+            return redirect('equipment:intake-equipment', customer_site_id=customer_site.pk)
+
+        intake_contact = inspections[0].lab_stay.intake_contact
+        request.session['intake_result'] = {
+            'intake_contact_name': intake_contact.full_name if intake_contact else '',
+            'customer_site_id': customer_site.pk,
+            'received_at': inspections[0].lab_stay.received_at.isoformat(),
+            'received_items': [
+                {
+                    'equipment_id': inspection.lab_stay.equipment_id,
+                    'inspection_type': inspection.inspection_type,
+                    'lab_stay_id': inspection.lab_stay_id,
+                    'inspection_id': inspection.pk,
+                }
+                for inspection in inspections
+            ],
+        }
+
         request.session.pop('intake_selection', None)
         return redirect('equipment:intake-result', customer_site_id=customer_site.pk)
 
@@ -615,24 +908,26 @@ class IntakeResultView(TemplateView):
         customer_site = get_object_or_404(CustomerSite.objects.select_related('customer'), pk=kwargs['customer_site_id'])
         result = request.session.get('intake_result')
 
-        if not result or result['customer_site_id'] != customer_site.pk:
+        if not result or result['customer_site_id'] != customer_site.pk or not result.get('received_items'):
             return redirect('equipment:intake-customer')
 
+        items = result['received_items']
         activity_labels = dict(Inspection.InspectionType.choices)
-        equipment_ids = [item['equipment_id'] for item in result['items']]
-        equipment_by_id = (Equipment.objects.select_related('equipment_type').in_bulk(equipment_ids))
+        equipment_ids = [item['equipment_id'] for item in items]
+        equipment_by_id = Equipment.objects.select_related('equipment_type').in_bulk(equipment_ids)
         rows = [
             {
                 **item,
                 'equipment': equipment_by_id.get(item['equipment_id']),
                 'activity': activity_labels.get(item['inspection_type'], item['inspection_type']),
-            } for item in result['items']
+            } for item in items
         ]
 
-        return self.render_to_response(self.get_context_data(
+        return self.render_to_response(
+            self.get_context_data(
                 customer=customer_site.customer,
                 customer_site=customer_site,
-                result=result,
+                intake_contact_name=result.get('intake_contact_name', ''),
                 received_at=parse_datetime(result['received_at']),
                 rows=rows,
             )

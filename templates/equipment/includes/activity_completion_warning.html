@@ -1,0 +1,11 @@
+{% if equipment.latest_stay_has_completed_activity == False %}
+    {% if equipment.has_open_lab_stay %}
+        <span class="activity-completion-pending">
+            No completed activity yet
+        </span>
+    {% else %}
+        <span class="activity-completion-warning">
+            Returned without completed activity
+        </span>
+    {% endif %}
+{% endif %}

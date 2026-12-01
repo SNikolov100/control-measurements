@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% load status_tags %}
+
+{% block title %}
+    Review handover | Control Measurements
+{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <div>
+            <h1 class="page-title">Review handover</h1>
+
+            <p class="page-description">
+                {{ customer.company_name }} —
+                {{ customer_site.name }}
+            </p>
+        </div>
+
+        <div class="page-actions">
+            <a
+                href="{% url 'equipment:handover-equipment' customer_site.pk %}"
+                class="button"
+            >
+                Back to selection
+            </a>
+        </div>
+    </header>
+
+    <form method="post" class="handover-review-form">
+        {% csrf_token %}
+
+        <section class="detail-card">
+            <h2>Common handover information</h2>
+            {{ common_form.non_field_errors }}
+                <div class="form-grid">
+                    <div class="form-group handover-contact-field">
+                        <label for="{{ common_form.handover_contact.id_for_label }}">
+                            Handover to
+                            <span class="required-mark">*</span>
+                        </label>
+
+                        {{ common_form.handover_contact }}
+                        {{ common_form.handover_contact.errors }}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ common_form.handover_notes.id_for_label }}">
+                            Handover notes
+                        </label>
+
+                        {{ common_form.handover_notes }}
+                        {{ common_form.handover_notes.errors }}
+
+                        <p class="form-help-text">
+                            {{ common_form.handover_notes.help_text }}
+                        </p>
+                    </div>
+                </div>
+        </section>
+
+        <section class="detail-card">
+            <h2>Selected equipment</h2>
+
+            <p>
+                Selected equipment:
+                <strong>{{ selected_count }}</strong>
+            </p>
+
+            {{ formset.management_form }}
+            {{ formset.non_form_errors }}
+
+            <div class="table-scroll">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Equipment</th>
+                            <th>Model</th>
+                            <th>Serial number</th>
+                            <th>Inventory number</th>
+                            <th>Status</th>
+                            <th>Handover readiness</th>
+                            <th>Handover reason</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for form in formset %}
+                            {% with stay=form.lab_stay %}
+                                <tr>
+                                    <td>
+                                        {{ stay.equipment.equipment_type.name }}
+                                    </td>
+
+                                    <td>
+                                        {{ stay.equipment.model_name|default:"-" }}
+                                    </td>
+
+                                    <td>
+                                        {{ stay.equipment.serial_number }}
+                                    </td>
+
+                                    <td>
+                                        {{ stay.equipment.inventory_number|default:"-" }}
+                                    </td>
+
+                                    <td>
+                                        {% status_badge stay.equipment.status stay.equipment.get_status_display %}
+                                    </td>
+
+                                    <td>
+                                        {% if form.ready_for_handover %}
+                                            Ready for handover
+                                        {% else %}
+                                            Reason required
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {{ form.lab_stay_id }}
+                                        {{ form.lab_stay_id.errors }}
+                                        {{ form.non_field_errors }}
+
+                                        {% if form.ready_for_handover %}
+                                            <span class="text-muted">-</span>
+                                        {% else %}
+                                            <div class="table-form-field">
+                                                {{ form.handover_reason }}
+                                                {{ form.handover_reason.errors }}
+                                            </div>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endwith %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="form-actions">
+            <a
+                href="{% url 'equipment:handover-equipment' customer_site.pk %}"
+                class="button"
+            >
+                Back to selection
+            </a>
+
+            <button
+                type="submit"
+                class="button button-primary"
+            >
+                Confirm handover
+            </button>
+        </div>
+    </form>
+{% endblock %}

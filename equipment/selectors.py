@@ -1,6 +1,7 @@
-from django.db.models import OuterRef, Subquery, Exists
+from django.db.models import OuterRef, Subquery, Exists, Case, When, Value, BooleanField
 from inspections.models import Inspection
 from .models import EquipmentLabStay, Equipment
+from inspections.services import VALIDITY_RENEWAL_TYPES
 
 
 def with_current_validity(queryset):
@@ -45,3 +46,42 @@ def filter_intake_eligible(queryset):
         has_open_activity=False,
         status__in=(Equipment.Status.IN_SERVICE, Equipment.Status.UNDER_REPAIR, Equipment.Status.WAITING_REINSPECTION),
     )
+
+def with_handover_activity_data(queryset):
+    inspections = Inspection.objects.filter(lab_stay_id=OuterRef('pk'))
+    open_inspections = inspections.filter(status__in=(Inspection.Status.PENDING, Inspection.Status.IN_PROGRESS, Inspection.Status.INTERRUPTED))
+    latest_inspection = inspections.order_by('-pk')
+    active_inspections = inspections.filter(status=Inspection.Status.IN_PROGRESS)
+
+    return queryset.annotate(
+        has_open_activity=Exists(open_inspections),
+        latest_activity_type=Subquery(latest_inspection.values('inspection_type')[:1]),
+        latest_activity_status=Subquery(latest_inspection.values('status')[:1]),
+        latest_activity_result=Subquery(latest_inspection.values('result')[:1]),
+        has_active_activity=Exists(active_inspections),
+    )
+
+
+def is_ready_for_handover(stay: EquipmentLabStay) -> bool:
+    return (
+        stay.handed_over_at is None
+        and not stay.has_open_activity
+        and stay.equipment.status == Equipment.Status.IN_SERVICE
+        and stay.latest_activity_status == Inspection.Status.COMPLETED
+        and stay.latest_activity_result == Inspection.Result.PASSED
+        and stay.latest_activity_type in VALIDITY_RENEWAL_TYPES
+    )
+
+def get_handover_lab_stays(customer_site_id: int):
+    queryset = (EquipmentLabStay.objects
+        .filter(equipment__customer_site_id=customer_site_id, handed_over_at__isnull=True)
+        .select_related('equipment', 'equipment__equipment_type', 'equipment__equipment_type__specialty')
+    )
+
+    return with_handover_activity_data(queryset)
+
+
+def with_latest_stay_completion(queryset):
+    latest_stay = EquipmentLabStay.objects.filter(equipment_id=OuterRef('pk')).order_by('-received_at', '-pk')
+
+    return queryset.annotate(latest_stay_has_completed_activity=Subquery(latest_stay.values('has_completed_activity')[:1]))

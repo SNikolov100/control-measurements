@@ -8,7 +8,7 @@
     <header class="page-header">
         <div>
             <h1 class="page-title">
-                Equipment intake
+                {{ workflow_title }}
             </h1>
 
             <p class="page-description">
@@ -52,7 +52,7 @@
 
                         <a
                             class="button"
-                            href="{% url 'equipment:intake-customer' %}"
+                            href="{% url customer_url_name %}"
                         >
                             Change customer
                         </a>

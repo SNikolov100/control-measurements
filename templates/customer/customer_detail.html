@@ -51,6 +51,12 @@
                         Receive equipment
                     </a>
                 {% endif_can_access %}
+
+                {% if_can_access 'equipment:handover-site' %}
+                    <a class="button button-primary" href="{% url 'equipment:handover-site' customer.pk %}">
+                        Hand over equipment
+                    </a>
+                {% endif_can_access %}
             {% endif %}
 
             {% if_can_access 'customers:edit' %}

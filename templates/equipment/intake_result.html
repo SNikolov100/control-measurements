@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load status_tags %}
+
 {% block title %}
     Intake result | Control Measurements
 {% endblock %}
@@ -17,21 +17,18 @@
     </header>
 
     <section class="detail-card">
-        <p>Received at: {{ received_at|date:"d.m.Y H:i" }}</p>
-
-        <p>Total: {{ result.total_count }}</p>
-        <p>Received: {{ result.received_count }}</p>
-        <p>Rejected: {{ result.rejected_count }}</p>
-        <p>Not processed: {{ result.not_processed_count }}</p>
-        <p>Unknown: {{ result.unknown_count }}</p>
-
-        {% if result.is_interrupted %}
-            <p>
-                Intake was interrupted.
-                Verify the equipment status before retrying.
-            </p>
-        {% endif %}
-    </section>
+    <p>
+        Received at: {{ received_at|date:"d.m.Y H:i" }}
+    </p>
+    <p>
+        Delivered by:
+        <strong>{{ intake_contact_name|default:"-" }}</strong>
+    </p>
+    <p>
+        Successfully received equipment:
+        <strong>{{ rows|length }}</strong>
+    </p>
+</section>
 
     <section class="detail-card">
         <table class="data-table">
@@ -39,11 +36,8 @@
                 <tr>
                     <th>Equipment</th>
                     <th>Serial number</th>
+                    <th>Inventory number</th>
                     <th>Activity</th>
-                    <th>Result</th>
-                    <th>Lab stay</th>
-                    <th>Activity ID</th>
-                    <th>Details</th>
                 </tr>
             </thead>
 
@@ -57,30 +51,10 @@
                                 Equipment #{{ row.equipment_id }}
                             {% endif %}
                         </td>
-
-                        <td>
-                            {{ row.equipment.serial_number|default:"-" }}
-                        </td>
-
+                        <td>{{ row.equipment.serial_number|default:"-" }}</td>
+                        <td>{{ row.equipment.inventory_number|default:"-" }}</td>
                         <td>{{ row.activity }}</td>
 
-                        <td>
-                            {% status_badge row.status %}
-                        </td>
-                        <td>
-                            {{ row.lab_stay_id|default:"-" }}
-                        </td>
-
-                        <td>
-                            {{ row.inspection_id|default:"-" }}
-                        </td>
-                        <td>
-                            {% for error in row.errors %}
-                                <p>{{ error }}</p>
-                            {% empty %}
-                                -
-                            {% endfor %}
-                        </td>
                     </tr>
                 {% endfor %}
             </tbody>

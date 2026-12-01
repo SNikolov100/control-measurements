@@ -270,6 +270,10 @@ class EquipmentLabStay(TimestampMixin):
         related_name='received_equipment_stays',
         verbose_name=translate('Received by'),
     )
+    has_completed_activity = models.BooleanField(
+        default=False,
+        editable=False,
+    )
     handed_over_at = models.DateTimeField(
         null=True,
         blank=True,
@@ -283,9 +287,33 @@ class EquipmentLabStay(TimestampMixin):
         blank=True,
         verbose_name=translate('Handed over by'),
     )
+    intake_contact = models.ForeignKey(
+        'customers.CustomerContact',
+        on_delete=models.PROTECT,
+        related_name='intake_lab_stays',
+        null=True,
+        blank=True,
+        verbose_name=translate('Intake contact'),
+    )
+    handover_contact = models.ForeignKey(
+        'customers.CustomerContact',
+        on_delete=models.PROTECT,
+        related_name='handover_lab_stays',
+        null=True,
+        blank=True,
+        verbose_name=translate('Handover contact'),
+    )
     notes = models.TextField(
         blank=True,
         verbose_name=translate('Notes'),
+    )
+    handover_notes = models.TextField(
+        blank=True,
+        verbose_name=translate('Handover notes'),
+    )
+    handover_reason = models.TextField(
+        blank=True,
+        verbose_name=translate('Handover reason'),
     )
 
     def __str__(self):
@@ -297,6 +325,7 @@ class EquipmentLabStay(TimestampMixin):
         verbose_name_plural = translate('Equipment lab stays')
         permissions = (
             ('receive_equipment', translate('Can receive equipment')),
+            ('handover_equipment', translate('Can hand over equipment')),
         )
         constraints = [
             models.UniqueConstraint(

@@ -299,7 +299,10 @@
 
                 <dl class="detail-list">
                     <dt>Status</dt>
-                    <dd>{% status_badge equipment.status equipment.get_status_display %}</dd>
+                        <dd>
+                            {% status_badge equipment.status equipment.get_status_display %}
+                            {% include 'equipment/includes/activity_completion_warning.html' with equipment=equipment only %}
+                        </dd>
                     <dt>Valid until</dt>
                     <dd>
                         {% if equipment.current_valid_until %}

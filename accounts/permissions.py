@@ -53,6 +53,11 @@ VIEW_PERMISSIONS = {
     'equipment:intake-review': 'equipment.receive_equipment',
     'equipment:intake-equipment-create': 'equipment.receive_equipment',
     'equipment:intake-result': 'equipment.receive_equipment',
+    'equipment:handover-customer': 'equipment.handover_equipment',
+    'equipment:handover-site': 'equipment.handover_equipment',
+    'equipment:handover-equipment': 'equipment.handover_equipment',
+    'equipment:handover-review': 'equipment.handover_equipment',
+    'equipment:handover-result': 'equipment.handover_equipment',
 }
 
 SETTINGS_PERMISSIONS = {

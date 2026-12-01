@@ -54,21 +54,36 @@
 
         <div class="page-actions">
             {% if customer.is_active and site.is_active %}
+
                 {% if_can_access 'equipment:intake-equipment' %}
-                    <a class="button button-primary" href="{% url 'equipment:intake-equipment' site.pk %}">
+                    <a class="button button-primary"
+                       href="{% url 'equipment:intake-equipment' site.pk %}">
                         Receive equipment
                     </a>
                 {% endif_can_access %}
+
+                {% if_can_access 'equipment:handover-equipment' %}
+                    <a class="button button-primary"
+                       href="{% url 'equipment:handover-equipment' site.pk %}">
+                        Hand over equipment
+                    </a>
+                {% endif_can_access %}
+
             {% endif %}
+
             {% if_can_access 'customers:site-edit' %}
-                <a class="button" href="{% url 'customers:site-edit' customer.slug site.slug %}">
-                Edit site
-            </a>{% endif_can_access %}
+                <a class="button"
+                   href="{% url 'customers:site-edit' customer.slug site.slug %}">
+                    Edit site
+                </a>
+            {% endif_can_access %}
 
             {% if_can_access 'customers:contact-create' %}
-                <a class="button button-primary" href="{% url 'customers:contact-create' customer.slug site.slug %}">
-                Add responsible contact
-            </a>{% endif_can_access %}
+                <a class="button button-primary"
+                   href="{% url 'customers:contact-create' customer.slug site.slug %}">
+                    Add responsible contact
+                </a>
+            {% endif_can_access %}
         </div>
     </header>
 

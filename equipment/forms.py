@@ -1,9 +1,9 @@
 from django import forms
-from .models import Equipment, EquipmentType
+from .models import Equipment, EquipmentType, EquipmentLabStay
 from core.base_forms import DeleteConfirmationForm
 from django.utils.translation import gettext_lazy as translate
-from customers.models import Customer, CustomerSite
-from .selectors import get_intake_equipment, filter_intake_eligible
+from customers.models import Customer, CustomerSite, CustomerContact
+from .selectors import get_intake_equipment, filter_intake_eligible, is_ready_for_handover, get_handover_lab_stays
 from inspections.models import Inspection
 from inspections.services import get_allowed_inspection_types
 from django.forms import BaseFormSet, formset_factory
@@ -322,12 +322,27 @@ IntakeActivityFormSet = formset_factory(IntakeActivityForm, formset=BaseIntakeAc
 
 
 class IntakeCommonNotesForm(forms.Form):
+    intake_contact = forms.ModelChoiceField(
+        queryset=CustomerContact.objects.none(),
+        required=False,
+        label=translate('Delivered by'),
+        empty_label=translate('Select responsible contact'),
+    )
     common_notes = forms.CharField(
         required=False,
         label=translate('Common intake notes'),
         widget=forms.Textarea(attrs={'rows': 3}),
         help_text=translate('These notes apply to all selected equipment.'),
     )
+
+    def __init__(self, *args, customer_site, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields['intake_contact'].queryset = (CustomerContact.objects
+            .filter(site=customer_site, is_active=True)
+            .select_related('site__customer')
+            .order_by('-is_primary', 'full_name')
+        )
 
 
 class IntakeBulkActivityForm(forms.Form):
@@ -346,3 +361,104 @@ class IntakeBulkActivityForm(forms.Form):
             ('', translate('Select activity')),
             *[choice for choice in Inspection.InspectionType.choices if choice[0] in allowed_types],
         ]
+
+
+class HandoverEquipmentSelectionForm(forms.Form):
+    lab_stays = forms.ModelMultipleChoiceField(
+        queryset=EquipmentLabStay.objects.none(),
+        widget=forms.CheckboxSelectMultiple,
+        label=translate('Select equipment'),
+    )
+
+    def __init__(self, *args, customer_site, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['lab_stays'].queryset = get_handover_lab_stays(customer_site_id=customer_site.pk).filter(has_active_activity=False)
+
+
+class HandoverCommonForm(forms.Form):
+    handover_contact = forms.ModelChoiceField(
+        queryset=CustomerContact.objects.none(),
+        required=True,
+        label=translate('Handover to'),
+        empty_label=translate('Select responsible contact'),
+    )
+    handover_notes = forms.CharField(
+        required=False,
+        label=translate('Handover notes'),
+        widget=forms.Textarea(attrs={'rows': 3}),
+        help_text=translate('These notes apply to all selected equipment.'),
+    )
+
+    def __init__(self, *args, customer_site, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields['handover_contact'].queryset = (CustomerContact.objects
+            .filter(site=customer_site, is_active=True)
+            .select_related('site__customer')
+            .order_by('-is_primary', 'full_name')
+        )
+
+
+class HandoverItemForm(forms.Form):
+    lab_stay_id = forms.IntegerField(
+        widget=forms.HiddenInput,
+    )
+    handover_reason = forms.CharField(
+        required=False,
+        label=translate('Handover reason'),
+        widget=forms.Textarea(attrs={'rows': 2, 'placeholder': 'Enter handover reason'}),
+        error_messages={'required': translate('A reason is required when the equipment is not ready for handover.')},
+    )
+
+    def __init__(self, *args, lab_stay: EquipmentLabStay, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.lab_stay = lab_stay
+        self.initial['lab_stay_id'] = lab_stay.pk
+        self.ready_for_handover = is_ready_for_handover(lab_stay)
+        self.fields['handover_reason'].required = not self.ready_for_handover
+
+    def clean_lab_stay_id(self):
+        lab_stay_id = self.cleaned_data['lab_stay_id']
+        if lab_stay_id != self.lab_stay.pk:
+            raise forms.ValidationError(translate('Invalid equipment lab stay selection.'))
+
+        return lab_stay_id
+
+
+class BaseHandoverItemFormSet(BaseFormSet):
+    def __init__(self, *args, lab_stays, **kwargs):
+        self.lab_stays = tuple(lab_stays)
+        if not self.lab_stays:
+            raise ValueError('Handover formset requires selected lab stays.')
+
+        kwargs.setdefault('initial', [{'lab_stay_id': stay.pk} for stay in self.lab_stays])
+        super().__init__(*args, **kwargs)
+
+    def get_form_kwargs(self, index):
+        kwargs = super().get_form_kwargs(index)
+        if index is None:
+            kwargs['lab_stay'] = self.lab_stays[0]
+        else:
+            kwargs['lab_stay'] = self.lab_stays[index]
+
+        return kwargs
+
+    def total_form_count(self):
+        return len(self.lab_stays)
+
+    def initial_form_count(self):
+        return len(self.lab_stays)
+
+    def clean(self):
+        super().clean()
+        if not self.management_form.is_valid():
+            return
+
+        expected_count = len(self.lab_stays)
+        management_data = self.management_form.cleaned_data
+
+        if management_data['TOTAL_FORMS'] != expected_count or management_data['INITIAL_FORMS'] != expected_count:
+            raise forms.ValidationError(translate('The submitted forms do not match the selected equipment.'))
+
+
+HandoverItemFormSet = formset_factory(HandoverItemForm, formset=BaseHandoverItemFormSet, extra=0)

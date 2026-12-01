@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% load status_tags %}
+
+{% block title %}
+    Equipment handover | Control Measurements
+{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <div>
+            <h1 class="page-title">
+                Equipment handover
+            </h1>
+
+            <p class="page-description">
+                {{ customer.company_name }} —
+                {{ customer_site.name }}
+            </p>
+        </div>
+
+        <div class="page-actions">
+            <a
+                class="button"
+                href="{% url 'equipment:handover-site' customer.pk %}"
+            >
+                Change site
+            </a>
+
+            <a
+                class="button"
+                href="{% url 'equipment:handover-customer' %}"
+            >
+                Change customer
+            </a>
+        </div>
+    </header>
+
+    <section class="list-tools">
+        <div class="list-tools-header">
+            <div>
+                <h2 class="list-tools-title">
+                    Equipment search and filters
+                </h2>
+
+                <p class="list-tools-description">
+                    Select equipment for handover.
+                </p>
+            </div>
+        </div>
+
+        {% include "shared/search_form.html" with search_placeholder="Search equipment" %}
+
+        {% include "shared/quick_filters.html" with filters=status_filters current_filter=current_status_filter preserved_query=status_filter_query parameter_name="readiness" aria_label="Equipment handover filters" only %}
+    </section>
+
+    <section class="detail-card">
+        <p>
+            Selected equipment:
+            <strong>{{ selected_count }}</strong>
+        </p>
+
+        {% if has_other_site_selection %}
+            <p>
+                You have selected equipment from another
+                customer site. Clear the previous selection
+                before starting a new handover.
+            </p>
+        {% endif %}
+
+        <div class="form-actions">
+            {% if selected_count %}
+                <a
+                    href="{% url 'equipment:handover-review' customer_site.pk %}"
+                    class="button button-primary"
+                >
+                    Review handover
+                </a>
+            {% endif %}
+            {% if selected_count or has_other_site_selection %}
+                <form method="post">
+                    {% csrf_token %}
+
+                    <button
+                        type="submit"
+                        name="action"
+                        value="clear"
+                        class="button"
+                    >
+                        Clear selection
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </section>
+
+    {{ selection_form.non_field_errors }}
+    {{ selection_form.lab_stays.errors }}
+
+    {% if lab_stays %}
+        <form method="post">
+            {% csrf_token %}
+
+            <section class="table-card">
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Select</th>
+                                <th>Equipment</th>
+                                <th>Model</th>
+                                <th>Serial number</th>
+                                <th>Inventory number</th>
+                                <th>Status</th>
+                                <th>Received at</th>
+                                <th>Handover readiness</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for stay in lab_stays %}
+                                <tr>
+                                    <td>
+                                        <input
+                                            type="checkbox"
+                                            class="intake-checkbox"
+                                            name="lab_stays"
+                                            value="{{ stay.pk }}"
+                                            aria-label="Select equipment {{ stay.equipment.serial_number }}"
+                                            {% if stay.is_selected_for_handover %}
+                                                checked
+                                            {% endif %}
+                                            {% if not stay.can_be_selected %}
+                                                disabled
+                                            {% endif %}
+                                        >
+                                    </td>
+
+                                    <td>
+                                        {{ stay.equipment.equipment_type.name }}
+                                    </td>
+
+                                    <td>
+                                        {{ stay.equipment.model_name|default:"-" }}
+                                    </td>
+
+                                    <td>
+                                        {{ stay.equipment.serial_number }}
+                                    </td>
+
+                                    <td>
+                                        {{ stay.equipment.inventory_number|default:"-" }}
+                                    </td>
+
+                                    <td>
+                                        {% status_badge stay.equipment.status stay.equipment.get_status_display %}
+                                    </td>
+
+                                    <td>
+                                        {{ stay.received_at|date:"d.m.Y H:i" }}
+                                    </td>
+
+                                    <td>
+                                        {% if stay.has_active_activity %}
+                                            Activity in progress — handover unavailable
+                                        {% elif stay.is_selected_for_handover %}
+                                            Already selected
+                                        {% elif stay.ready_for_handover %}
+                                            Ready for handover
+                                        {% else %}
+                                            Reason required
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            {% if has_selectable_equipment %}
+                <div class="form-actions">
+                    <button
+                        type="submit"
+                        name="action"
+                        value="add"
+                        class="button button-primary"
+                    >
+                        Add selected equipment
+                    </button>
+                </div>
+            {% endif %}
+        </form>
+
+    {% else %}
+        <section class="empty-state">
+            <h2>No matching equipment</h2>
+
+            <p>
+                No equipment matches the current criteria.
+            </p>
+        </section>
+    {% endif %}
+{% endblock %}

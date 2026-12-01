@@ -1,0 +1,32 @@
+<footer class="site-footer">
+    <div class="footer-inner">
+
+        <div class="footer-brand">
+            <strong>Control Measurements</strong>
+            <small>
+                Laboratory and equipment management
+            </small>
+        </div>
+
+        <div class="footer-bottom">
+            <p>
+                &copy; {% now "Y" %} Control Measurements.
+                All rights reserved.
+            </p>
+        </div>
+
+        <nav class="footer-navigation"
+             aria-label="Footer navigation">
+
+            <a href="{% url 'public:about' %}">
+                About us
+            </a>
+
+            <a href="{% url 'public:contacts' %}">
+                Contacts
+            </a>
+
+        </nav>
+
+    </div>
+</footer>

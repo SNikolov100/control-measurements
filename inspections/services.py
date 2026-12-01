@@ -362,6 +362,7 @@ def complete_inspection(inspection: Inspection, result='', result_notes='', *, a
         )
 
     inspection.save(update_fields=('status', 'result', 'result_notes', 'actual_end', 'valid_until'))
+    EquipmentLabStay.objects.filter(pk=inspection.lab_stay_id, has_completed_activity=False).update(has_completed_activity=True)
     equipment.change_status(
         equipment_status,
         reason=f'Inspection #{inspection.pk} completed: {inspection.get_inspection_type_display()}.',

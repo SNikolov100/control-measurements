@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Handover result | Control Measurements
+{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <div>
+            <h1 class="page-title">
+                Handover completed successfully
+            </h1>
+
+            <p class="page-description">
+                {{ customer.company_name }} —
+                {{ customer_site.name }}
+            </p>
+        </div>
+    </header>
+
+    <section class="detail-card">
+        <h2>Handover summary</h2>
+
+        <p>
+            <strong>Handed over equipment:</strong>
+            {{ handed_over_count }}
+        </p>
+
+        <p>
+            <strong>Handover date:</strong>
+            {{ handed_over_at|date:"d.m.Y H:i" }}
+        </p>
+
+        <p>
+            <strong>Received by:</strong>
+            {{ handover_contact_name }}
+        </p>
+        {% if handover_notes %}
+            <p>
+                <strong>Handover notes:</strong>
+                {{ handover_notes|linebreaksbr }}
+            </p>
+        {% endif %}
+    </section>
+
+    <section class="detail-card">
+        <h2>Handed over equipment</h2>
+
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Equipment</th>
+                        <th>Model</th>
+                        <th>Serial number</th>
+                        <th>Inventory number</th>
+                        <th>Handover reason</th>
+                        <th>Result</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in result_items %}
+                        <tr>
+                            <td>
+                                {{ item.equipment.equipment_type.name }}
+                            </td>
+
+                            <td>
+                                {{ item.equipment.model_name|default:"—" }}
+                            </td>
+
+                            <td>
+                                {{ item.equipment.serial_number }}
+                            </td>
+
+                            <td>
+                                {{ item.equipment.inventory_number|default:"—" }}
+                            </td>
+
+                            <td>
+                                {{ item.handover_reason|default:"—" }}
+                            </td>
+
+                            <td>
+                                Handed over
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="form-actions">
+        <a
+            href="{% url 'equipment:handover-equipment' customer_site.pk %}"
+            class="button"
+        >
+            Continue handover
+        </a>
+
+        <a
+            href="{% url 'equipment:handover-customer' %}"
+            class="button button-primary"
+        >
+            New handover
+        </a>
+    </div>
+{% endblock %}

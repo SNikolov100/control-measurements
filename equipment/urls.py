@@ -18,6 +18,15 @@ urlpatterns = [
             path('result/', views.IntakeResultView.as_view(), name='intake-result'),
         ])),
     ])),
+    path('handover/', include([
+        path('', views.HandoverCustomerView.as_view(), name='handover-customer'),
+        path('customer/<int:customer_id>/', views.HandoverCustomerSiteView.as_view(), name='handover-site'),
+        path('site/<int:customer_site_id>/', include([
+            path('', views.HandoverEquipmentView.as_view(), name='handover-equipment'),
+            path('review/', views.HandoverReviewView.as_view(), name='handover-review'),
+            path('result/', views.HandoverResultView.as_view(), name='handover-result'),
+        ])),
+    ])),
     path('<str:equipment_slug>/', include([
         path('edit/', views.EquipmentEditView.as_view(), name='edit'),
         path('detail/', views.EquipmentDetailView.as_view(), name='detail'),

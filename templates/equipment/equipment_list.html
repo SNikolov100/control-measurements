@@ -164,6 +164,7 @@
 
                                 <td class="equipment-status">
                                     {% status_badge equipment.status equipment.get_status_display %}
+                                    {% include 'equipment/includes/activity_completion_warning.html' with equipment=equipment only %}
                                 </td>
 
                                 <td>

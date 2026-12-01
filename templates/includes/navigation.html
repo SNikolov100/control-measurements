@@ -9,20 +9,33 @@
             {% if request.user.is_authenticated %}
                 <li><a href="{% url 'core:home' %}">Home</a></li>
                 {% if request.access_state == 'ready' %}
-                    {% if_can_access 'equipment:intake-customer' %}
+                    {% can_access 'equipment:intake-customer' as can_intake %}
+                    {% can_access 'equipment:handover-customer' as can_handover %}
+
+                    {% if can_intake or can_handover %}
                         <li class="navigation-dropdown">
                             <details name="main-navigation">
                                 <summary>Laboratory</summary>
                                 <ul class="navigation-submenu">
-                                    <li>
-                                        <a href="{% url 'equipment:intake-customer' %}">
-                                            Equipment intake
-                                        </a>
-                                    </li>
+                                    {% if can_intake %}
+                                        <li>
+                                            <a href="{% url 'equipment:intake-customer' %}">
+                                                Equipment intake
+                                            </a>
+                                        </li>
+                                    {% endif %}
+
+                                    {% if can_handover %}
+                                        <li>
+                                            <a href="{% url 'equipment:handover-customer' %}">
+                                                Equipment handover
+                                            </a>
+                                        </li>
+                                    {% endif %}
                                 </ul>
                             </details>
                         </li>
-                    {% endif_can_access %}
+                    {% endif %}
                     {% if_can_access 'customers:list' %}<li><a href="{% url 'customers:list' %}">Customers</a></li>{% endif_can_access %}
                     {% if_can_access 'employees:list' %}<li><a href="{% url 'employees:list' %}">Employees</a></li>{% endif_can_access %}
                     {% if_can_access 'inspections:list' %}<li><a href="{% url 'inspections:list' %}">Activities</a></li>{% endif_can_access %}
