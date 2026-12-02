@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'drf_spectacular',
     'django_filters',
+    'rest_framework_simplejwt.token_blacklist',
 ] + PROJECT_APPS
 
 REST_FRAMEWORK = {
@@ -235,3 +236,10 @@ LOGIN_REDIRECT_URL = "core:home"
 AUTHENTICATION_BACKENDS = [
     "accounts.backends.EmailOrUsernameBackend",
 ]
+
+SIMPLE_JWT = {
+    'USER_AUTHENTICATION_RULE': 'accounts.jwt_rules.ready_user_authentication_rule',
+    'ROTATE_REFRESH_TOKENS': True,
+    'BLACKLIST_AFTER_ROTATION': True,
+    'TOKEN_REFRESH_SERIALIZER': 'accounts.api_serializers.SafeTokenRefreshSerializer',
+}

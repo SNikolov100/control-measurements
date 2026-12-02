@@ -1,12 +1,13 @@
-from rest_framework.permissions import BasePermission, SAFE_METHODS
-from accounts.access import get_access_state
+from rest_framework.permissions import SAFE_METHODS
+from accounts.api_permissions import IsReadyUser
 
 
-class CanManageEquipmentTypes(BasePermission):
+class CanManageEquipmentTypes(IsReadyUser):
     def has_permission(self, request, view):
-        user = request.user
-        if not user.is_authenticated or not user.is_active or get_access_state(user) != 'ready':
+        if not super().has_permission(request, view):
             return False
+
+        user = request.user
 
         if request.method in SAFE_METHODS:
             return user.has_perm('equipment.view_equipmenttype')

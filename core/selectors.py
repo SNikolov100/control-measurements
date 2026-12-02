@@ -1,50 +1,11 @@
 from django.db.models import Count, Q, Prefetch
 from equipment.models import EquipmentLabStay
-from equipment.selectors import with_handover_activity_data, is_ready_for_handover, get_active_equipment_outside_lab, get_due_equipment
+from equipment.selectors import get_active_equipment_outside_lab, get_lab_stay_counts, get_due_equipment
 from inspections.models import Inspection
 from datetime import date, datetime, time, timedelta
 from django.utils import timezone
 from employees.models import Employee
 from inspections.services import get_in_progress_inspections
-
-
-def get_current_lab_stays() -> list[EquipmentLabStay]:
-    queryset = (EquipmentLabStay.objects
-        .filter(handed_over_at__isnull=True)
-        .select_related(
-            'equipment',
-            'equipment__equipment_type',
-            'equipment__equipment_type__specialty',
-            'equipment__customer_site',
-            'equipment__customer_site__customer',
-        )
-        .order_by(
-            'equipment__customer_site__customer__company_name',
-            'equipment__customer_site__name',
-            'equipment__equipment_type__name',
-            'equipment__serial_number',
-            'pk',
-        )
-    )
-
-    lab_stays = list(with_handover_activity_data(queryset))
-    for stay in lab_stays:
-        stay.ready_for_handover = is_ready_for_handover(stay)
-
-    return lab_stays
-
-
-def get_lab_stay_counts(lab_stays: list[EquipmentLabStay]) -> dict[str, int]:
-    total_equipment = len(lab_stays)
-    ready_for_handover = sum(1 for stay in lab_stays  if stay.ready_for_handover)
-    without_completed_activity = sum(1 for stay in lab_stays if not stay.has_completed_activity)
-
-    return {
-        'total_equipment': total_equipment,
-        'ready_for_handover': ready_for_handover,
-        'not_ready_for_handover': (total_equipment - ready_for_handover),
-        'without_completed_activity': without_completed_activity,
-    }
 
 
 def get_current_lab_summary(lab_stays: list[EquipmentLabStay]) -> dict[str, int]:

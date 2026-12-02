@@ -1,5 +1,6 @@
 from rest_framework import serializers
-from .models import EquipmentType
+from .models import EquipmentType, Equipment
+
 
 class EquipmentTypeSerializer(serializers.ModelSerializer):
     class Meta:
@@ -16,3 +17,21 @@ class EquipmentTypeSerializer(serializers.ModelSerializer):
             'is_active',
         )
         read_only_fields = ('id',)
+
+
+class EquipmentSummarySerializer(serializers.ModelSerializer):
+    equipment_type = serializers.CharField(
+        source='equipment_type.name',
+        read_only=True,
+    )
+
+    class Meta:
+        model = Equipment
+        fields = (
+            'id',
+            'equipment_type',
+            'serial_number',
+            'inventory_number',
+            'model_name',
+        )
+        read_only_fields = fields

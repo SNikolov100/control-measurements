@@ -12,8 +12,8 @@ from django.utils.translation import gettext_lazy as translate
 from django.contrib.auth.mixins import UserPassesTestMixin
 from django.utils import timezone
 from accounts.permissions import can_access_view
-from .selectors import (get_current_lab_stays, get_current_lab_summary, group_lab_stays_by_customer,
-    get_daily_lab_summary, get_inspection_due_overview, get_employee_workload)
+from equipment.selectors import get_current_lab_stays
+from .selectors import get_current_lab_summary, group_lab_stays_by_customer, get_daily_lab_summary, get_inspection_due_overview, get_employee_workload
 
 def home(request: HttpRequest) -> HttpResponse:
     access_state = get_access_state(request.user)
