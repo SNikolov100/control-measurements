@@ -10,9 +10,11 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 import os
+
 from dotenv import load_dotenv
 from pathlib import Path
 from django.utils.translation import gettext_lazy as _
+from kombu import Queue
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -47,6 +49,7 @@ PROJECT_APPS = [
     'inspections',
     'accounts',
     'public',
+    'notifications'
 ]
 
 INSTALLED_APPS = [
@@ -243,3 +246,48 @@ SIMPLE_JWT = {
     'BLACKLIST_AFTER_ROTATION': True,
     'TOKEN_REFRESH_SERIALIZER': 'accounts.api_serializers.SafeTokenRefreshSerializer',
 }
+
+# Celery
+
+CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL')
+CELERY_RESULT_BACKEND = os.getenv('CELERY_RESULT_BACKEND')
+
+CELERY_ACCEPT_CONTENT = ['json']
+CELERY_TASK_SERIALIZER = 'json'
+CELERY_RESULT_SERIALIZER = 'json'
+
+CELERY_TIMEZONE = TIME_ZONE
+
+CELERY_TASK_TRACK_STARTED = True
+CELERY_RESULT_EXPIRES = 3600
+
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_TASK_DEFAULT_QUEUE = 'celery'
+
+CELERY_TASK_QUEUES = (
+    Queue('celery'),
+    Queue('emails'),
+    Queue('reports'),
+    Queue('maintenance'),
+)
+
+CELERY_TASK_CREATE_MISSING_QUEUES = False
+
+CELERY_TASK_ROUTES = {
+    'notifications.tasks.send_notification_email': {'queue': 'emails'},
+    'notifications.tasks.dispatch_pending_notification_emails': {'queue': 'emails'},
+}
+
+CELERY_BEAT_SCHEDULE = {
+    'dispatch-pending-notification-emails': {
+        'task': 'notifications.tasks.dispatch_pending_notification_emails',
+        'schedule': 30.0,
+        'options': {'expires': 30},
+    },
+}
+
+CELERY_BROKER_TRANSPORT_OPTIONS = {'socket_connect_timeout': 2, 'socket_timeout': 5}
+
+CELERY_REDIS_SOCKET_CONNECT_TIMEOUT = 2
+CELERY_REDIS_SOCKET_TIMEOUT = 5

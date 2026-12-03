@@ -8,7 +8,8 @@ from inspections.services import register_pending_inspection, cancel_inspection
 from .models import Equipment, EquipmentLabStay
 from dataclasses import dataclass
 from customers.models import CustomerContact
-from equipment.selectors import with_handover_activity_data, is_ready_for_handover
+from equipment.selectors import with_handover_activity_data, is_ready_for_handover, is_site_ready_for_handover
+from equipment.signals import notify_site_readiness_change
 
 
 @dataclass(frozen=True)
@@ -194,6 +195,7 @@ def handover_equipment_batch(*, customer_site_id: int, items: tuple[HandoverItem
     if len(equipment_ids) != len(set(equipment_ids)):
         raise ValidationError(translate('Duplicate equipment items are not allowed.'))
 
+    was_ready = is_site_ready_for_handover(customer_site_id)
     handed_over_at = timezone.now()
     lab_stays: list[EquipmentLabStay] = []
 
@@ -213,4 +215,9 @@ def handover_equipment_batch(*, customer_site_id: int, items: tuple[HandoverItem
             raise ValidationError([f"{translate('Equipment')} #{item.equipment_id}: {message}" for message in exc.messages]) from exc
         lab_stays.append(lab_stay)
 
+    notify_site_readiness_change(
+        customer_site_id=customer_site_id,
+        was_ready=was_ready,
+        is_ready=is_site_ready_for_handover(customer_site_id),
+    )
     return lab_stays

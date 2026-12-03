@@ -26,3 +26,6 @@ Thumbs.db
 htmlcov/
 
 *.log
+
+# Celery Beat
+celerybeat-schedule*

@@ -7,18 +7,11 @@ from equipment.models import Equipment, EquipmentLabStay
 from employees.models import Employee
 from inspections.utils import calculate_valid_until
 from datetime import datetime
+from equipment.signals import notify_site_readiness_change, notify_site_readiness_change
+from inspections.constants import INSPECTION_TYPES, VALIDITY_RENEWAL_TYPES
+from equipment.selectors import is_site_ready_for_handover
 
 
-INSPECTION_TYPES = {
-    Inspection.InspectionType.PERIODIC,
-    Inspection.InspectionType.EXTRAORDINARY,
-}
-
-VALIDITY_RENEWAL_TYPES = {
-    Inspection.InspectionType.PERIODIC,
-    Inspection.InspectionType.EXTRAORDINARY,
-    Inspection.InspectionType.REINSPECTION,
-}
 
 def record_inspection_event(
     inspection: Inspection,
@@ -381,7 +374,12 @@ def complete_inspection(inspection: Inspection, result='', result_notes='', *, a
             'employees': [{'id': employee.pk, 'name': employee.full_name} for employee in inspection.assigned_employees.select_related('person')],
         },
     )
-
+    if inspection.result == Inspection.Result.PASSED and inspection.inspection_type in VALIDITY_RENEWAL_TYPES:
+        notify_site_readiness_change(
+            customer_site_id=equipment.customer_site_id,
+            was_ready=False,
+            is_ready=is_site_ready_for_handover(equipment.customer_site_id),
+        )
     return inspection
 
 

@@ -1,7 +1,7 @@
 from django.db.models import OuterRef, Subquery, Exists, Case, When, Value, BooleanField
 from inspections.models import Inspection
 from .models import EquipmentLabStay, Equipment
-from inspections.services import VALIDITY_RENEWAL_TYPES
+from inspections.constants import VALIDITY_RENEWAL_TYPES
 from datetime import date
 
 
@@ -158,3 +158,9 @@ def get_lab_stay_counts(lab_stays: list[EquipmentLabStay]) -> dict[str, int]:
         'not_ready_for_handover': (total_equipment - ready_for_handover),
         'without_completed_activity': without_completed_activity,
     }
+
+
+def is_site_ready_for_handover(customer_site_id: int) -> bool:
+    lab_stays = get_current_lab_stays(customer_site_id=customer_site_id)
+
+    return bool(lab_stays) and all(stay.ready_for_handover for stay in lab_stays)
