@@ -277,6 +277,8 @@ CELERY_TASK_CREATE_MISSING_QUEUES = False
 CELERY_TASK_ROUTES = {
     'notifications.tasks.send_notification_email': {'queue': 'emails'},
     'notifications.tasks.dispatch_pending_notification_emails': {'queue': 'emails'},
+    'notifications.tasks.send_customer_reminder_email_task': {'queue': 'emails'},
+    'notifications.tasks.dispatch_pending_customer_reminders': {'queue': 'emails'},
 }
 
 CELERY_BEAT_SCHEDULE = {
@@ -285,6 +287,12 @@ CELERY_BEAT_SCHEDULE = {
         'schedule': 30.0,
         'options': {'expires': 30},
     },
+    'dispatch-pending-customer-reminders': {
+            'task': 'notifications.tasks.dispatch_pending_customer_reminders',
+            'schedule': 30.0,
+            'options': {'expires': 30},
+    },
+
 }
 
 CELERY_BROKER_TRANSPORT_OPTIONS = {'socket_connect_timeout': 2, 'socket_timeout': 5}

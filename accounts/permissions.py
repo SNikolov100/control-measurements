@@ -67,6 +67,10 @@ VIEW_PERMISSIONS = {
         'customers.view_customersite',
         'employees.view_employee',
     ),
+    'notifications:customer-reminder': 'notifications.add_customerreminder',
+    'notifications:site-reminder': 'notifications.add_customerreminder',
+    'notifications:reminder-history': 'notifications.view_customerreminder',
+    'notifications:reminder-detail': 'notifications.view_customerreminder',
 }
 
 SETTINGS_PERMISSIONS = {

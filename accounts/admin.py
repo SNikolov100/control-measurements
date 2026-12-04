@@ -24,3 +24,11 @@ class AppUserAdmin(UserAdmin):
         }),
     )
     filter_horizontal = ('groups', 'user_permissions')
+
+    def get_readonly_fields(self, request, obj=None):
+        readonly_fields = super().get_readonly_fields(request, obj)
+
+        if obj is not None:
+            return (*readonly_fields, 'email')
+
+        return readonly_fields

@@ -40,11 +40,8 @@
                         <span class="dashboard-expand-button">
                             {{ site_group.summary.total_equipment }} equipment
                         </span>
-                    </summary>
 
-                    <div class="dashboard-site-content">
-
-                        <div class="dashboard-group-counts">
+                        <span class="dashboard-group-counts">
                             <span class="dashboard-text-success">
                                 Ready:
                                 {{ site_group.summary.ready_for_handover }}
@@ -59,7 +56,10 @@
                                 Without completed activity:
                                 {{ site_group.summary.without_completed_activity }}
                             </span>
-                        </div>
+                        </span>
+                    </summary>
+
+                    <div class="dashboard-site-content">
 
                         <div class="table-scroll">
                             <table class="data-table">

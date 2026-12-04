@@ -69,7 +69,8 @@
 
     </div>
     {% can_access 'equipment:handover-equipment' as can_handover %}
+    {% can_access 'notifications:customer-reminder' as can_send_reminder %}
     {% include "core/includes/dashboard_customers.html" with customer_groups=customer_groups can_handover=can_handover only %}
-    {% include "core/includes/dashboard_upcoming_inspections.html" with due_overview=due_overview due_end_date=due_end_date only %}
+    {% include "core/includes/dashboard_upcoming_inspections.html" with due_overview=due_overview due_end_date=due_end_date can_send_reminder=can_send_reminder only %}
     {% include "core/includes/dashboard_employee_workload.html" with employee_workload=employee_workload only %}
 {% endblock %}

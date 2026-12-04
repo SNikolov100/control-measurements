@@ -54,3 +54,96 @@ class Notification(models.Model):
         verbose_name = translate('Notification')
         verbose_name_plural = translate('Notifications')
         indexes = [models.Index(fields=['recipient', 'read_at'], name='notif_recipient_read_idx')]
+
+
+class CustomerReminder(models.Model):
+    customer = models.ForeignKey(
+        'customers.Customer',
+        on_delete=models.PROTECT,
+        related_name='reminders',
+        verbose_name=translate('Customer'),
+    )
+    site = models.ForeignKey(
+        'customers.CustomerSite',
+        on_delete=models.PROTECT,
+        related_name='reminders',
+        null=True,
+        blank=True,
+        verbose_name=translate('Customer site'),
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='created_customer_reminders',
+        verbose_name=translate('Created by'),
+    )
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name=translate('Created at'),
+    )
+    recipients = models.JSONField(
+        verbose_name=translate('Recipients'),
+    )
+    subject = models.CharField(
+        max_length=255,
+        verbose_name=translate('Subject'),
+    )
+    body = models.TextField(
+        verbose_name=translate('Body'),
+    )
+    email_needs_dispatch = models.BooleanField(
+        default=False,
+        verbose_name=translate('Email needs dispatch'),
+    )
+    email_sent_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name=translate('Email sent at'),
+    )
+    email_failed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name=translate('Email failed at'),
+    )
+
+    def __str__(self):
+        return f'{self.customer} - {self.subject}'
+
+    class Meta:
+        ordering = ('-created_at', '-pk')
+        verbose_name = translate('Customer reminder')
+        verbose_name_plural = translate('Customer reminders')
+
+
+class CustomerReminderItem(models.Model):
+    reminder = models.ForeignKey(
+        'CustomerReminder',
+        on_delete=models.CASCADE,
+        related_name='items',
+        verbose_name=translate('Customer reminder'),
+    )
+    equipment = models.ForeignKey(
+        'equipment.Equipment',
+        on_delete=models.PROTECT,
+        related_name='reminder_items',
+        verbose_name=translate('Equipment'),
+    )
+    valid_until = models.DateField(
+        verbose_name=translate('Valid until'),
+    )
+
+    def __str__(self):
+        return f'{self.equipment} - {self.valid_until}'
+
+    class Meta:
+        ordering = ('pk',)
+        verbose_name = translate('Customer reminder item')
+        verbose_name_plural = translate('Customer reminder items')
+
+        constraints = [models.UniqueConstraint(
+                fields=['reminder', 'equipment'],
+                name='unique_customer_reminder_equipment',
+            ),
+        ]

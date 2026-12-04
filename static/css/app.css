@@ -3328,6 +3328,11 @@ details[open] > .dashboard-group-summary
     color: #526170;
 }
 
+.dashboard-site > .dashboard-group-summary > .dashboard-group-counts {
+    flex: 0 0 100%;
+    margin: 0;
+}
+
 .dashboard-text-success {
     color: #198754;
     font-weight: 600;

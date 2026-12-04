@@ -54,7 +54,16 @@
                     Overdue: {{ group.overdue_count }}
                 </span>
             </div>
-
+            {% if can_send_reminder %}
+                {% if group.customer.is_active and group.customer.email %}
+                    <div class="dashboard-site-actions">
+                        <a class="button button-primary"
+                           href="{% url 'notifications:customer-reminder' group.customer.pk %}?due_end_date={{ due_end_date|date:'Y-m-d' }}">
+                            Customer reminder
+                        </a>
+                    </div>
+                {% endif %}
+            {% endif %}
             {% for site_group in group.sites %}
 
                 <details class="dashboard-site">
@@ -62,27 +71,27 @@
                     <summary class="dashboard-group-summary">
                         <strong>{{ site_group.site.name }}</strong>
 
-                        <span class="dashboard-expand-button">
-                            {% with upcoming_count=site_group.upcoming|length overdue_count=site_group.overdue|length %}
+                        {% with upcoming_count=site_group.upcoming|length overdue_count=site_group.overdue|length %}
+
+                            <span class="dashboard-expand-button">
                                 {{ upcoming_count|add:overdue_count }}
-                            {% endwith %}
-                            equipment
-                        </span>
+                                equipment
+                            </span>
+
+                            <span class="dashboard-group-counts">
+                                <span class="dashboard-text-warning">
+                                    Upcoming: {{ upcoming_count }}
+                                </span>
+
+                                <span class="dashboard-text-danger">
+                                    Overdue: {{ overdue_count }}
+                                </span>
+                            </span>
+
+                        {% endwith %}
                     </summary>
 
                     <div class="dashboard-site-content">
-
-                        <div class="dashboard-group-counts">
-                            <span class="dashboard-text-warning">
-                                Upcoming:
-                                {{ site_group.upcoming|length }}
-                            </span>
-
-                            <span class="dashboard-text-danger">
-                                Overdue:
-                                {{ site_group.overdue|length }}
-                            </span>
-                        </div>
 
                         {% if site_group.overdue %}
                             {% include "core/includes/dashboard_due_equipment_table.html" with equipment_list=site_group.overdue is_overdue=True only %}
@@ -91,7 +100,16 @@
                         {% if site_group.upcoming %}
                             {% include "core/includes/dashboard_due_equipment_table.html" with equipment_list=site_group.upcoming is_overdue=False only %}
                         {% endif %}
-
+                        {% if can_send_reminder %}
+                            {% if group.customer.is_active and site_group.site.is_active %}
+                                <div class="dashboard-site-actions">
+                                    <a class="button button-primary"
+                                       href="{% url 'notifications:site-reminder' group.customer.pk site_group.site.pk %}?due_end_date={{ due_end_date|date:'Y-m-d' }}">
+                                        Site reminder
+                                    </a>
+                                </div>
+                            {% endif %}
+                        {% endif %}
                     </div>
 
                 </details>

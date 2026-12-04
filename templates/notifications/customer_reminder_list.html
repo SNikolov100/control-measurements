@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load status_tags %}
+
+{% block title %}
+    Customer reminder history | Control Measurements
+{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <div>
+            <h1 class="page-title">
+                Customer reminder history
+            </h1>
+
+            <p class="page-description">
+                History of equipment inspection reminders.
+            </p>
+        </div>
+    </header>
+
+    <section class="list-tools">
+        <div class="list-tools-header">
+            <h2 class="list-tools-title">
+                Search and filters
+            </h2>
+        </div>
+
+        {% include "shared/search_form.html" with search_placeholder="Search customer or site" %}
+
+        {% include "shared/quick_filters.html" with filters=status_filters current_filter=current_status_filter preserved_query=status_filter_query aria_label="Reminder status filters" only %}
+    </section>
+
+    {% if reminders %}
+        <section class="table-card">
+            <div class="table-scroll">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Created at</th>
+                            <th>Customer</th>
+                            <th>Site</th>
+                            <th>Equipment</th>
+                            <th>Created by</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for reminder in reminders %}
+                            <tr>
+                                <td>{{ reminder.pk }}</td>
+
+                                <td>
+                                    {{ reminder.created_at|date:"d.m.Y H:i" }}
+                                </td>
+
+                                <td>
+                                    {{ reminder.customer.company_name }}
+                                </td>
+
+                                <td>
+                                    {{ reminder.site.name|default:"All sites" }}
+                                </td>
+
+                                <td>
+                                    {{ reminder.equipment_count }}
+                                </td>
+
+                                <td>
+                                    {{ reminder.created_by }}
+                                </td>
+
+                                <td>
+                                    {% status_badge reminder.delivery_status %}
+                                </td>
+                                <td>
+                                    <a class="button button-small"
+                                       href="{% url 'notifications:reminder-detail' reminder.pk %}">
+                                        Details
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        {% include "shared/pagination.html" %}
+
+    {% else %}
+        <section class="empty-state">
+            <h2>No reminders found</h2>
+
+            <p>
+                No reminders match the selected criteria.
+            </p>
+        </section>
+    {% endif %}
+{% endblock %}

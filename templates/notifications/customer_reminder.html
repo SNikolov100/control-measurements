@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Customer reminder | Control Measurements
+{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <div>
+            <h1 class="page-title">Customer reminder</h1>
+            <p>{{ customer.company_name }}</p>
+
+            {% if site %}
+                <p>{{ site.name }}</p>
+            {% endif %}
+
+            <p>Valid until: {{ end_date|date:"d.m.Y" }}</p>
+        </div>
+
+        <a class="button"
+            href="{% url 'core:laboratory-dashboard' %}?due_end_date={{ end_date|date:'Y-m-d' }}">
+            Back to dashboard
+        </a>
+    </header>
+
+    <form method="post" class="reminder-form">
+        {% csrf_token %}
+
+        {{ form.non_field_errors }}
+
+        <section class="section-block">
+            <h2 class="section-heading">Select equipment</h2>
+
+            {{ form.equipment.errors }}
+
+            {% regroup form.equipment by data.value.instance.customer_site as site_groups %}
+
+            {% for site_group in site_groups %}
+                <div class="detail-card">
+
+                    <h3>{{ site_group.grouper.name }}</h3>
+
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Select</th>
+                                    <th>Equipment</th>
+                                    <th>Model</th>
+                                    <th>Serial number</th>
+                                    <th>Inventory number</th>
+                                    <th>Valid until</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for option in site_group.list %}
+                                    {% with item=option.data.value.instance %}
+                                        <tr>
+                                            <td>
+                                                {{ option.tag }}
+                                            </td>
+
+                                            <td>
+                                                <label for="{{ option.id_for_label }}">
+                                                    {{ item.equipment_type.name }}
+                                                </label>
+                                            </td>
+
+                                            <td>
+                                                {{ item.model_name|default:"—" }}
+                                            </td>
+
+                                            <td>
+                                                {{ item.serial_number }}
+                                            </td>
+
+                                            <td>
+                                                {{ item.inventory_number|default:"—" }}
+                                            </td>
+
+                                            <td>
+                                                {{ item.current_valid_until|date:"d.m.Y" }}
+                                            </td>
+                                        </tr>
+                                    {% endwith %}
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            {% empty %}
+                <div class="empty-state">
+                    <p>No equipment available for reminder.</p>
+                </div>
+            {% endfor %}
+        </section>
+
+        <section class="section-block">
+            <h2 class="section-heading">Recipients</h2>
+
+            <div class="detail-card">
+
+                {{ form.send_to_customer.errors }}
+
+                <p>
+                    <label>
+                        {{ form.send_to_customer }}
+                        Send to customer
+                    </label>
+                </p>
+
+                <p>{{ customer.email|default:"No email address" }}</p>
+
+                {{ form.recipient_contacts.errors }}
+
+                {% if site %}
+                    <hr>
+
+                    <h3>Site contacts</h3>
+
+                    {% for option in form.recipient_contacts %}
+                        {% with contact=option.data.value.instance %}
+                            <p>
+                                <label for="{{ option.id_for_label }}">
+                                    {{ option.tag }}
+                                    {{ option.choice_label }}
+                                    — {{ contact.email }}
+                                </label>
+                            </p>
+                        {% endwith %}
+
+                    {% empty %}
+                        <p>No available contacts.</p>
+                    {% endfor %}
+                {% endif %}
+
+            </div>
+        </section>
+
+        <div class="section-block">
+            <button type="submit"
+                    name="action"
+                    value="review"
+                    class="button button-primary">
+                Review reminder
+            </button>
+        </div>
+    </form>
+
+    {% if preview_subject %}
+        <section class="section-block">
+            <h2 class="section-heading">Reminder preview</h2>
+
+            <div class="detail-card">
+
+                <p><strong>Recipients:</strong></p>
+
+                <ul>
+                    {% for email in preview_recipients %}
+                        <li>{{ email }}</li>
+                    {% endfor %}
+                </ul>
+
+                <hr>
+
+                <h3>{{ preview_subject }}</h3>
+
+                {{ preview_body|linebreaksbr }}
+                <hr>
+
+                    <form method="post">
+                        {% csrf_token %}
+
+                        {% for item in form.cleaned_data.equipment %}
+                            <input type="hidden"
+                                   name="equipment"
+                                   value="{{ item.pk }}">
+                        {% endfor %}
+
+                        {% if form.cleaned_data.send_to_customer %}
+                            <input type="hidden"
+                                   name="send_to_customer"
+                                   value="true">
+                        {% endif %}
+
+                        {% for contact in form.cleaned_data.recipient_contacts %}
+                            <input type="hidden"
+                                   name="recipient_contacts"
+                                   value="{{ contact.pk }}">
+                        {% endfor %}
+
+                        <button type="submit"
+                                name="action"
+                                value="confirm"
+                                class="button button-primary">
+                            Confirm and send
+                        </button>
+                    </form>
+
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% load status_tags %}
+
+{% block title %}
+    Reminder #{{ reminder.pk }} | Control Measurements
+{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <div>
+            <h1 class="page-title">
+                Customer reminder #{{ reminder.pk }}
+            </h1>
+
+            <p class="page-description">
+                Customer reminder details and email history.
+            </p>
+
+            {% status_badge reminder.delivery_status %}
+        </div>
+
+        <div class="page-actions">
+            <a class="button"
+               href="{% url 'notifications:reminder-history' %}">
+                Back to history
+            </a>
+        </div>
+    </header>
+
+    <div class="detail-layout">
+
+        <div class="detail-grid">
+
+            <section class="detail-card">
+                <h2 class="detail-card-title">
+                    Reminder information
+                </h2>
+
+                <dl class="detail-list">
+                    <dt>Customer</dt>
+                    <dd>{{ reminder.customer.company_name }}</dd>
+
+                    <dt>Site</dt>
+                    <dd>{{ reminder.site.name|default:"All sites" }}</dd>
+
+                    <dt>Created by</dt>
+                    <dd>{{ reminder.created_by }}</dd>
+
+                    <dt>Created at</dt>
+                    <dd>{{ reminder.created_at|date:"d.m.Y H:i:s" }}</dd>
+
+                    <dt>Status</dt>
+                    <dd>
+                        {% status_badge reminder.delivery_status %}
+                    </dd>
+
+                    <dt>Sent at</dt>
+                    <dd>
+                        {{ reminder.email_sent_at|date:"d.m.Y H:i:s"|default:"—" }}
+                    </dd>
+
+                    <dt>Failed at</dt>
+                    <dd>
+                        {{ reminder.email_failed_at|date:"d.m.Y H:i:s"|default:"—" }}
+                    </dd>
+                </dl>
+            </section>
+
+            <section class="detail-card">
+                <h2 class="detail-card-title">
+                    Recipients
+                </h2>
+
+                <ul>
+                    {% for recipient in reminder.recipients %}
+                        <li>{{ recipient }}</li>
+                    {% empty %}
+                        <li>No recipients</li>
+                    {% endfor %}
+                </ul>
+            </section>
+
+        </div>
+
+        <section class="detail-card">
+            <h2 class="detail-card-title">
+                Equipment included in reminder
+            </h2>
+
+            <div class="table-scroll">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Equipment</th>
+                            <th>Model</th>
+                            <th>Serial number</th>
+                            <th>Inventory number</th>
+                            <th>Recorded valid until</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for item in reminder.items.all %}
+                            <tr>
+                                <td>
+                                    {{ item.equipment.equipment_type.name }}
+                                </td>
+                                <td>
+                                    {{ item.equipment.model_name|default:"—" }}
+                                </td>
+                                <td>
+                                    {{ item.equipment.serial_number }}
+                                </td>
+                                <td>
+                                    {{ item.equipment.inventory_number|default:"—" }}
+                                </td>
+                                <td>
+                                    {{ item.valid_until|date:"d.m.Y" }}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5">
+                                    No equipment recorded.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="detail-card">
+            <h2 class="detail-card-title">
+                Email content
+            </h2>
+
+            <dl class="detail-list">
+                <dt>Subject</dt>
+                <dd>{{ reminder.subject }}</dd>
+            </dl>
+
+            <p class="detail-notes">
+                {{ reminder.body|linebreaksbr }}
+            </p>
+        </section>
+
+    </div>
+{% endblock %}

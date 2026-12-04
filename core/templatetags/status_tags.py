@@ -25,6 +25,8 @@ STATUS_PRESENTATION = {
     'no': {'css_class': 'status-neutral', 'icon': '•', 'default_label': translate('No')},
     'warning': {'css_class': 'status-warning', 'icon': '◷'},
     'neutral': {'css_class': 'status-neutral', 'icon': '•'},
+    'sent': {'css_class': 'status-completed', 'icon': '✓', 'default_label': translate('Sent')},
+    'awaiting_result': { 'css_class': 'status-in-progress', 'icon': '◷', 'default_label': translate('Awaiting result')},
 }
 
 @register.inclusion_tag('components/status_badge.html')

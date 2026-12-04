@@ -29,6 +29,7 @@ urlpatterns = [
     path('accounts/', include('accounts.urls')),
     path('', include('public.urls')),
     path('api/', include('Control_measurements.api_urls')),
+    path('notifications/', include('notifications.urls')),
 ]
 
 if settings.DEBUG:
