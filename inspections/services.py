@@ -58,8 +58,8 @@ def get_allowed_inspection_types(equipment):
             Inspection.InspectionType.EXTRAORDINARY.value,
             Inspection.InspectionType.REPAIR.value,
         ),
-        equipment.Status.UNDER_REPAIR: Inspection.InspectionType.REPAIR.value,
-        equipment.Status.WAITING_REINSPECTION: Inspection.InspectionType.REINSPECTION.value,
+        equipment.Status.UNDER_REPAIR: (Inspection.InspectionType.REPAIR.value,),
+        equipment.Status.WAITING_REINSPECTION: (Inspection.InspectionType.REINSPECTION.value,),
     }
     return allowed_types_by_status.get(equipment.status, (),)
 

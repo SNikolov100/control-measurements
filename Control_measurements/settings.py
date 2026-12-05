@@ -275,33 +275,38 @@ CELERY_TASK_QUEUES = (
 CELERY_TASK_CREATE_MISSING_QUEUES = False
 
 CELERY_TASK_ROUTES = {
-    'notifications.tasks.send_notification_email': {'queue': 'emails'},
-    'notifications.tasks.dispatch_pending_notification_emails': {'queue': 'emails'},
-    'notifications.tasks.send_customer_reminder_email_task': {'queue': 'emails'},
-    'notifications.tasks.dispatch_pending_customer_reminders': {'queue': 'emails'},
     'notifications.tasks.process_daily_lab_reports': {'queue': 'emails'},
+    'notifications.tasks.process_pending_system_emails': {'queue': 'emails'},
+    'notifications.tasks.process_pending_notification_emails': {'queue': 'emails'},
+    'notifications.tasks.process_pending_customer_reminders': {'queue': 'emails'},
 }
 
 CELERY_BEAT_SCHEDULE = {
-    'dispatch-pending-notification-emails': {
-        'task': 'notifications.tasks.dispatch_pending_notification_emails',
-        'schedule': 30.0,
-        'options': {'expires': 30},
+    'process-pending-notification-emails': {
+        'task': 'notifications.tasks.process_pending_notification_emails',
+        'schedule': 60.0,
+        'options': {'expires': 60},
     },
-    'dispatch-pending-customer-reminders': {
-            'task': 'notifications.tasks.dispatch_pending_customer_reminders',
-            'schedule': 30.0,
-            'options': {'expires': 30},
+    'process-pending-customer-reminders': {
+        'task': 'notifications.tasks.process_pending_customer_reminders',
+        'schedule': 60.0,
+        'options': {'expires': 60},
     },
     'process-daily-lab-reports': {
         'task': 'notifications.tasks.process_daily_lab_reports',
         'schedule': 300.0,
         'options': {'expires': 300},
-},
-
+    },
+    'process-pending-system-emails': {
+        'task': 'notifications.tasks.process_pending_system_emails',
+        'schedule': 60.0,
+        'options': {'expires': 60},
+    },
 }
 
 CELERY_BROKER_TRANSPORT_OPTIONS = {'socket_connect_timeout': 2, 'socket_timeout': 5}
 
 CELERY_REDIS_SOCKET_CONNECT_TIMEOUT = 2
 CELERY_REDIS_SOCKET_TIMEOUT = 5
+
+PUBLIC_BASE_URL = os.environ['PUBLIC_BASE_URL'].rstrip('/')

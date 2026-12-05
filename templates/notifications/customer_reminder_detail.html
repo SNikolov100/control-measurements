@@ -16,7 +16,7 @@
                 Customer reminder details and email history.
             </p>
 
-            {% status_badge reminder.delivery_status %}
+            {% status_badge reminder.email_status %}
         </div>
 
         <div class="page-actions">
@@ -51,7 +51,7 @@
 
                     <dt>Status</dt>
                     <dd>
-                        {% status_badge reminder.delivery_status %}
+                        {% status_badge reminder.email_status %}
                     </dd>
 
                     <dt>Sent at</dt>

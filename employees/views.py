@@ -140,6 +140,7 @@ class PendingEmployeeRequestsView(UserPassesTestMixin,StatusFilterMixin, Paginat
     default_page_size = 10
     status_field = 'status'
     status_choices = EmployeeRequest.Status
+    default_status_filter = EmployeeRequest.Status.PENDING
 
     def test_func(self):
         return self.request.user.is_authenticated and self.request.user.is_superuser

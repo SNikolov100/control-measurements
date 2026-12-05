@@ -14,7 +14,7 @@ from django.db.models import Count
 from django.views.generic import ListView
 from core.view_mixins import SearchMixin, PaginationMixin, StatusFilterMixin
 from .models import CustomerReminder
-from .choices import CustomerReminderStatus
+from .choices import EmailStatus
 from .selectors import get_customer_reminders
 from django.views.generic import DetailView
 from django.db.models import Prefetch
@@ -101,8 +101,8 @@ class CustomerReminderListView(SearchMixin, StatusFilterMixin, PaginationMixin, 
         'site__name__icontains',
         'site__short_name__icontains',
     )
-    status_field = 'delivery_status'
-    status_choices = CustomerReminderStatus
+    status_field = 'email_status'
+    status_choices = EmailStatus
     queryset = get_customer_reminders().defer('body').annotate(equipment_count=Count('items')).order_by('-created_at', '-pk')
 
 

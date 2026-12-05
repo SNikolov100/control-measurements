@@ -11,7 +11,7 @@ ROLE_PERMISSIONS = {
         'customers.customercontact': READ,
         'employees.employee': READ,
         'equipment.equipmenttype': READ,
-        'equipment.equipment': FULL,
+        'equipment.equipment': READ,
         'equipment.equipmentstatushistory': READ,
         'inspections.inspection': READ,
     },
@@ -25,20 +25,15 @@ ROLE_PERMISSIONS = {
         'equipment.equipment': FULL,
         'equipment.equipmentstatushistory': READ,
         'inspections.inspection': FULL,
+        'notifications.customerreminder': ('view', 'add'),
     },
 }
 ROLE_CUSTOM_PERMISSIONS = {
-    'Employee':
-        {'inspections.inspection': ('start_inspection', 'interrupt_inspection', 'complete_inspection')},
+    'Employee': {'inspections.inspection': ('start_inspection', 'interrupt_inspection', 'complete_inspection')},
     'Operator': {
-        'inspections.inspection': (
-            'view_all_inspections',
-            'assign_inspection',
-            'start_inspection',
-            'interrupt_inspection',
-            'complete_inspection',
-            'cancel_inspection',
-        ),
+        'inspections.inspection':('view_all_inspections', 'assign_inspection', 'start_inspection',
+                                  'interrupt_inspection', 'complete_inspection', 'cancel_inspection'),
+        'equipment.equipmentlabstay': ('receive_equipment', 'handover_equipment'),
     },
 }
 

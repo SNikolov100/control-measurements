@@ -179,9 +179,10 @@ class StatusFilterMixin:
     status_parameter = 'status'
     status_field = 'status'
     status_choices = None
+    default_status_filter = ''
 
     def get_status_filter(self):
-        return self.request.GET.get(self.status_parameter,'',).strip()
+        return self.request.GET.get(self.status_parameter, self.default_status_filter).strip()
 
     def get_status_choices(self):
         if self.status_choices is None:

@@ -9,6 +9,7 @@ from pathlib import Path
 from django.db.models import Q
 from django.conf import settings
 from django.utils import timezone
+from .choices import IntervalUnit, EquipmentStatus
 
 
 def equipment_image_upload_path(instance, filename):
@@ -17,10 +18,7 @@ def equipment_image_upload_path(instance, filename):
 
 class EquipmentType(TextNormalizationMixin, TimestampMixin):
     strip_fields = ('name', 'short_name', 'description',)
-    class IntervalUnit(models.TextChoices):
-        DAYS = 'days', translate('Days')
-        MONTHS = 'months', translate('Months')
-        YEARS = 'years', translate('Years')
+    IntervalUnit = IntervalUnit
 
     name = models.CharField(
         max_length=150,
@@ -75,15 +73,7 @@ class EquipmentType(TextNormalizationMixin, TimestampMixin):
 class Equipment(TextNormalizationMixin, AutoSlugMixin, TimestampMixin):
     strip_fields = ('model_name', 'serial_number', 'inventory_number', 'notes',)
     uppercase_fields = ('serial_number', 'inventory_number',)
-
-    class Status(models.TextChoices):
-        IN_SERVICE = 'in_service', translate('In service')
-        WAITING_INSPECTION = 'waiting_inspection', translate('Waiting for inspection')
-        UNDER_INSPECTION = 'under_inspection', translate('Under inspection')
-        UNDER_REPAIR = 'under_repair', translate('Under repair')
-        WAITING_REINSPECTION = 'waiting_reinspection', translate('Waiting for reinspection')
-        TEMPORARILY_SUSPENDED = 'temporarily_suspended', translate('Temporarily suspended')
-        DECOMMISSIONED = 'decommissioned', translate('Decommissioned')
+    Status = EquipmentStatus
 
     customer_site = models.ForeignKey(
         'customers.CustomerSite',

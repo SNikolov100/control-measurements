@@ -1,8 +1,7 @@
 from customers.models import CustomerContact
 from equipment.selectors import get_due_equipment
-from django.db.models import Case, When, Value, CharField
 from .models import CustomerReminder
-from .choices import CustomerReminderStatus
+
 
 def get_reminder_equipment(*, customer, end_date, site=None):
     queryset = get_due_equipment(end_date).filter(
@@ -29,14 +28,4 @@ def get_reminder_contacts(*, customer, site=None):
 
 
 def get_customer_reminders():
-    return (CustomerReminder.objects
-        .select_related('customer', 'site', 'created_by')
-        .annotate(delivery_status=Case(
-            When(email_sent_at__isnull=False, then=Value(CustomerReminderStatus.SENT)),
-            When(email_failed_at__isnull=False, then=Value(CustomerReminderStatus.FAILED)),
-            When(email_needs_dispatch=True, then=Value(CustomerReminderStatus.PENDING)),
-            default=Value(CustomerReminderStatus.AWAITING_RESULT),
-            output_field=CharField(),
-            ),
-        )
-    )
+    return CustomerReminder.objects.select_related('customer', 'site', 'created_by')

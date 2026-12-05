@@ -5,24 +5,13 @@ from django.db import models
 from django.utils.translation import gettext_lazy as translate
 from core.model_mixins import TimestampMixin
 from equipment.models import Equipment
+from .choices import InspectionType, InspectionStatus, InspectionResult, InspectionHistoryEventType
+
 
 class Inspection(TimestampMixin):
-    class InspectionType(models.TextChoices):
-        PERIODIC = 'periodic', translate('Periodic inspection')
-        EXTRAORDINARY = 'extraordinary', translate('Extraordinary inspection')
-        REPAIR = 'repair', translate('Repair')
-        REINSPECTION = 'reinspection', translate('Reinspection after repair')
-
-    class Status(models.TextChoices):
-        PENDING = 'pending', translate('Pending')               #registered, but not start yet
-        IN_PROGRESS = 'in_progress', translate('In progress')
-        INTERRUPTED = 'interrupted', translate('Interrupted')
-        COMPLETED = 'completed', translate('Completed')
-        CANCELLED = 'cancelled', translate('Cancelled')
-
-    class Result(models.TextChoices):
-        PASSED = 'passed', translate('Passed')
-        FAILED = 'failed', translate('Failed')
+    InspectionType = InspectionType
+    Status = InspectionStatus
+    Result = InspectionResult
 
     result = models.CharField(
         max_length=10,
@@ -160,14 +149,7 @@ class Inspection(TimestampMixin):
 
 
 class InspectionHistory(models.Model):
-    class EventType(models.TextChoices):
-        REGISTERED = 'registered', translate('Registered')
-        ASSIGNED = 'assigned', translate('Assigned')
-        STARTED = 'started', translate('Started')
-        INTERRUPTED = 'interrupted', translate('Interrupted')
-        RESUMED = 'resumed', translate('Resumed')
-        COMPLETED = 'completed', translate('Completed')
-        CANCELLED = 'cancelled', translate('Cancelled')
+    EventType = InspectionHistoryEventType
 
     inspection = models.ForeignKey(
         'Inspection',

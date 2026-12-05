@@ -1,7 +1,7 @@
 from django.db import models
 from django.conf import settings
 from django.utils.translation import gettext_lazy as translate
-from .choices import NotificationType
+from .choices import NotificationType, EmailStatus, SystemEmailType
 
 
 class Notification(models.Model):
@@ -37,9 +37,20 @@ class Notification(models.Model):
         editable=False,
         verbose_name=translate('Email sent at'),
     )
-    email_needs_dispatch = models.BooleanField(
-        default=False,
-        verbose_name=translate('Email needs dispatch'),
+    email_status = models.CharField(
+        max_length=10,
+        choices=EmailStatus.choices,
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name=translate('Email status'),
+    )
+
+    email_next_attempt_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name=translate('Next email attempt at'),
     )
 
     @property
@@ -91,10 +102,6 @@ class CustomerReminder(models.Model):
     body = models.TextField(
         verbose_name=translate('Body'),
     )
-    email_needs_dispatch = models.BooleanField(
-        default=False,
-        verbose_name=translate('Email needs dispatch'),
-    )
     email_sent_at = models.DateTimeField(
         null=True,
         blank=True,
@@ -106,6 +113,20 @@ class CustomerReminder(models.Model):
         blank=True,
         editable=False,
         verbose_name=translate('Email failed at'),
+    )
+    email_status = models.CharField(
+        max_length=10,
+        choices=EmailStatus.choices,
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name=translate('Email status'),
+    )
+    email_next_attempt_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name=translate('Next email attempt at'),
     )
 
     def __str__(self):
@@ -194,3 +215,59 @@ class DailyLaboratoryReport(models.Model):
         ordering = ('-report_date',)
         verbose_name = translate('Daily laboratory report')
         verbose_name_plural = translate('Daily laboratory reports')
+
+
+class SystemEmail(models.Model):
+    Type = SystemEmailType
+    Status = EmailStatus
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='system_emails',
+        verbose_name=translate('User'),
+    )
+    email_type = models.CharField(
+        max_length=30,
+        choices=Type.choices,
+        verbose_name=translate('Email type'),
+    )
+    recipient = models.EmailField(
+        verbose_name=translate('Recipient'),
+    )
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name=translate('Created at'),
+    )
+    status = models.CharField(
+        max_length=10,
+        choices=Status.choices,
+        default=Status.PENDING,
+        verbose_name=translate('Status'),
+    )
+    processed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name=translate('Processed at'),
+    )
+    next_attempt_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name=translate('Next attempt at'),
+    )
+
+    def __str__(self):
+        return f'{self.user} - {self.get_email_type_display()}'
+
+    class Meta:
+        ordering = ('created_at', 'pk')
+        verbose_name = translate('System email')
+        verbose_name_plural = translate('System emails')
+
+        constraints = [models.UniqueConstraint(
+            fields=['user', 'recipient', 'email_type'],
+            condition=models.Q(status=EmailStatus.PENDING),
+            name='unique_pending_system_email')
+        ]

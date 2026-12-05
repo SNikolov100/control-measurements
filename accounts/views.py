@@ -17,18 +17,15 @@ from django.utils.translation import gettext_lazy as translate
 from employees.services import ensure_employee_request
 from django.core.signing import BadSignature, SignatureExpired
 from .tokens import read_email_verification_token
-from functools import partial
-from .emails import send_verification_email, send_registration_rejected_email
-import logging
-from smtplib import SMTPException
 from core.view_mixins import StatusFilterMixin, PaginationMixin
 from .services import register_user, update_my_profile
 from .permissions import can_access_view
 from django.contrib.messages.views import SuccessMessageMixin
+from notifications.services import queue_verification_email,queue_registration_rejected_email
 
 
 AppUser = get_user_model()
-logger = logging.getLogger(__name__)
+
 class AppUserRegistrationView(FormView):
     form_class = AppUserRegistrationForm
     template_name = 'accounts/register.html'
@@ -50,6 +47,7 @@ class PendingRegistrationsView(UserPassesTestMixin, StatusFilterMixin, Paginatio
     paginate_by = 20
     status_field = 'registration_status'
     status_choices = AppUser.RegistrationStatus
+    default_status_filter = AppUser.RegistrationStatus.PENDING
 
     def test_func(self):
         return self.request.user.is_authenticated and self.request.user.is_superuser
@@ -101,15 +99,9 @@ def registration_decision(request, pk, action):
             )
 
             if status == AppUser.RegistrationStatus.APPROVED:
-                transaction.on_commit(
-                    partial(send_verification_email, user, request),
-                    robust=True,
-                )
+                queue_verification_email(user)
             elif status == AppUser.RegistrationStatus.REJECTED:
-                transaction.on_commit(
-                    partial(send_registration_rejected_email, user),
-                    robust=True,
-                )
+                queue_registration_rejected_email(user)
 
     if updated:
         messages.success(request, translate(f'Registration successfully {status}.'))
@@ -208,15 +200,12 @@ def verify_email(request, token):
 def resend_verification_email(request):
     if get_access_state(request.user) != 'email_verification_required':
         return redirect('core:home')
-    try:
-        sent = send_verification_email(request.user, request)
-    except (SMTPException, OSError):
-        logger.exception('Could not send email verification message.')
-        messages.error(request, translate('The email could not be sent. Please try again later.'))
+
+    queued = queue_verification_email(request.user)
+
+    if queued:
+        messages.success(request, translate('Your email has been queued. You should normally receive it within one minute.'))
     else:
-        if sent:
-            messages.success(request, translate('A new confirmation email has been sent.'))
-        else:
-            messages.warning(request, translate('No new email was sent. Please wait at least one minute between requests and refresh the page.'))
+        messages.warning(request, translate('No new email request was created. Please wait at least one minute and try again.'))
 
     return redirect('core:home')

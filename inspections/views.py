@@ -20,6 +20,9 @@ from django.contrib.auth.mixins import PermissionRequiredMixin
 from .access import filter_inspections_for_user
 from django.http import HttpResponseRedirect
 from equipment.selectors import with_open_activity
+from django.db.models import Prefetch
+from employees.models import Employee
+
 
 class InspectionListView(PermissionRequiredMixin, StatusFilterMixin, SearchMixin, PaginationMixin, ListView):
     permission_required = 'inspections.view_inspection'
@@ -78,7 +81,10 @@ class InspectionListView(PermissionRequiredMixin, StatusFilterMixin, SearchMixin
                 'lab_stay__equipment__customer_site',
                 'lab_stay__equipment__customer_site__customer',
             )
-            .prefetch_related('assigned_employees')
+            .prefetch_related(Prefetch(
+                'assigned_employees', queryset=Employee.objects.select_related('person')
+                )
+            )
         )
         return filter_inspections_for_user(queryset_result, self.request.user)
 

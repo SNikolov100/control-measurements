@@ -6,17 +6,14 @@ from core.model_mixins import TextNormalizationMixin
 from django.contrib.auth.validators import UnicodeUsernameValidator
 from .managers import AppUserManager
 from .upload_paths import profile_photo_upload_path, person_photo_upload_path
-from .validators import validate_username_no_at
+from .validators import validate_username_no_at, validate_date_of_birth
 from django.db.models.functions import Lower
+from .choices import RegistrationStatus, RegistrationAction
 
 
 
 class AppUser(TextNormalizationMixin, AbstractUser):
-
-    class RegistrationStatus(models.TextChoices):
-        PENDING = 'pending', 'Pending'
-        APPROVED = 'approved', 'Approved'
-        REJECTED = 'rejected', 'Rejected'
+    RegistrationStatus = RegistrationStatus
 
     username = models.CharField(
         max_length=50,
@@ -68,10 +65,7 @@ class AppUser(TextNormalizationMixin, AbstractUser):
 
 
 class RegistrationStatusHistory(models.Model):
-    class Action(models.TextChoices):
-        APPROVE = 'approve', translate('Approve')
-        REJECT = 'reject', translate('Reject')
-        RECONSIDER = 'reconsider', translate('Reconsider')
+    Action = RegistrationAction
 
     user = models.ForeignKey(
         AppUser,
@@ -185,6 +179,7 @@ class Person(TextNormalizationMixin, models.Model):
     date_of_birth = models.DateField(
         blank=True,
         null=True,
+        validators=[validate_date_of_birth],
         verbose_name=translate('Date of birth'),
     )
     address = models.TextField(

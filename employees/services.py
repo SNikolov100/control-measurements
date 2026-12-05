@@ -9,8 +9,9 @@ from django.utils import timezone
 from .models import EmployeeHistory
 from .choices import EmployeeRequestAction, PersonNameSource, PersonPhoneSource
 from functools import partial
-from .emails import send_employee_request_result_email
 from django.core.files.uploadedfile import UploadedFile
+from notifications.models import SystemEmail
+from notifications.services import queue_system_email
 
 
 def ensure_employee_request(user):
@@ -33,15 +34,9 @@ def ensure_employee_request(user):
 
 
 @transaction.atomic
-def review_employee_request(*,
-    request_id: int,
-    reviewer,
-    action: str,
-    role: Group | None = None,
-    employee=None,
-    note: str = '',
-    confirm_name_difference: bool = False,
-    name_source: str | None = None,
+def review_employee_request(*, request_id: int, reviewer,
+    action: str, role: Group | None = None, employee=None, note: str = '',
+    confirm_name_difference: bool = False, name_source: str | None = None,
     phone_source: str | None = None):
 
     if not reviewer.is_authenticated or not reviewer.is_superuser:
@@ -74,14 +69,12 @@ def review_employee_request(*,
         raise ValidationError(translate('This request has already been processed.'))
 
     employee_request = EmployeeRequest.objects.select_related('user', 'user__person').get(pk=request_id)
+    user = AppUser.objects.select_for_update().get(pk=employee_request.user_id)
+
     if action == EmployeeRequestAction.REJECT:
-        transaction.on_commit(
-            partial(send_employee_request_result_email, employee_request.user.email, employee_request.status),
-            robust=True,
-        )
+        queue_system_email(user, SystemEmail.Type.EMPLOYEE_REQUEST_REJECTED)
         return employee_request
 
-    user = AppUser.objects.select_for_update().get(pk=employee_request.user_id)
     if user.registration_status != user.RegistrationStatus.APPROVED:
         raise ValidationError(translate('User account is not approved.'))
 
@@ -259,10 +252,7 @@ def review_employee_request(*,
     user.groups.set([group])
     EmployeeRequest.objects.filter(pk=request_id,).update(employee=employee)
     employee_request.employee = employee
-    transaction.on_commit(
-        partial(send_employee_request_result_email, employee_request.user.email, employee_request.status),
-        robust=True,
-    )
+    queue_system_email(user, SystemEmail.Type.EMPLOYEE_REQUEST_APPROVED)
 
     return employee_request
 

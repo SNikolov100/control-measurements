@@ -3,7 +3,7 @@ from django.dispatch import receiver
 from accounts.access import get_access_state
 from employees.models import Employee
 from inspections.models import Inspection
-from .choices import NotificationType
+from .choices import NotificationType, EmailStatus
 from .models import Notification
 from equipment.signals import site_ready_for_handover
 
@@ -22,7 +22,7 @@ def notify_assigned_employees(sender, instance, action, reverse, pk_set, using, 
             recipient=employee.user,
             inspection=instance,
             notification_type=NotificationType.ACTIVITY_ASSIGNED,
-            email_needs_dispatch=True,
+            email_status=EmailStatus.PENDING,
         ) for employee in employees if get_access_state(employee.user) == 'ready'
     ]
     Notification.objects.using(using).bulk_create(notifications)
