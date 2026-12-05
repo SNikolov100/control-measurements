@@ -4,6 +4,7 @@ from .model_mixins import TimestampMixin, SingleRecordMixin, CompanyMixin, TextN
 from django.utils.translation import gettext_lazy as translate
 from .validators import hex_color_validator
 from datetime import time
+from .choices import Weekday, CalendarPeriod
 
 class Specialty(TextNormalizationMixin, TimestampMixin):
     strip_fields = ('code', 'name', 'short_name', 'description', 'color',)
@@ -78,12 +79,17 @@ class CompanySettings(TextNormalizationMixin, CompanyMixin, TimestampMixin, Sing
         verbose_name = translate('Company settings')
         verbose_name_plural = translate('Company settings')
 
-class SystemSettings(TimestampMixin, SingleRecordMixin):
-    class CalendarPeriod(models.IntegerChoices):
-        ONE_WEEK = 7, translate('1 week')
-        TWO_WEEKS = 14, translate('2 weeks')
-        ONE_MONTH = 30, translate('1 month')
 
+def default_report_weekdays() -> list[int]:
+    return [
+        Weekday.MONDAY.value,
+        Weekday.TUESDAY.value,
+        Weekday.WEDNESDAY.value,
+        Weekday.THURSDAY.value,
+        Weekday.FRIDAY.value,
+    ]
+
+class SystemSettings(TimestampMixin, SingleRecordMixin):
     default_calendar_period = models.PositiveSmallIntegerField(
         choices = CalendarPeriod.choices,
         default = CalendarPeriod.TWO_WEEKS,
@@ -125,19 +131,48 @@ class SystemSettings(TimestampMixin, SingleRecordMixin):
         default = True,
         verbose_name = translate('Require result before completion'),
     )
+    daily_report_enabled = models.BooleanField(
+        default=False,
+        verbose_name=translate('Enable daily laboratory report'),
+    )
+    daily_report_email = models.EmailField(
+        blank=True,
+        verbose_name=translate('Daily report recipient'),
+    )
+    daily_report_time = models.TimeField(
+        default=time(17, 0),
+        verbose_name=translate('Daily report time'),
+    )
+    daily_report_weekdays = models.JSONField(
+        default=default_report_weekdays,
+        blank=True,
+        verbose_name=translate('Daily report weekdays'),
+    )
+    daily_report_due_days = models.PositiveSmallIntegerField(
+        default=14,
+        verbose_name=translate('Upcoming inspection period in days'),
+    )
 
     def clean(self):
         super().clean()
 
         if self.workday_start >= self.workday_end:
-            raise ValidationError(
-                {'workday_end': translate('Workday end must be later than workday start.')}
-            )
+            raise ValidationError({'workday_end': translate('Workday end must be later than workday start.')})
 
         if self.critical_days_before_due > self.warning_days_before_due:
-            raise ValidationError(
-                {'critical_days_before_due': translate('Critical days cannot be greater than warning days.')}
-            )
+            raise ValidationError({'critical_days_before_due': translate('Critical days cannot be greater than warning days.')})
+
+        weekdays = self.daily_report_weekdays
+
+        if not isinstance(weekdays, list) or any(type(day) is not int or day not in Weekday.values for day in weekdays):
+            raise ValidationError({'daily_report_weekdays': translate('Select valid weekdays.')})
+
+        if self.daily_report_enabled:
+            if not self.daily_report_email:
+                raise ValidationError({'daily_report_email': translate('Enter a recipient email address.')})
+
+            if not weekdays:
+                raise ValidationError({'daily_report_weekdays': translate('Select at least one weekday.')})
 
     def __str__(self):
         return str(translate('System settings'))

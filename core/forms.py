@@ -4,6 +4,7 @@ from .base_forms import DeleteConfirmationForm
 from django.utils.translation import gettext_lazy as translate
 from datetime import date, timedelta
 from django.utils import timezone
+from .choices import Weekday
 
 class SpecialtyBaseForm(forms.ModelForm):
     class Meta:
@@ -117,6 +118,13 @@ class CompanySettingsForm(forms.ModelForm):
 
 
 class SystemSettingsForm(forms.ModelForm):
+    daily_report_weekdays = forms.TypedMultipleChoiceField(
+        choices=Weekday.choices,
+        coerce=int,
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        label=translate('Report weekdays'),
+    )
     class Meta:
         model = SystemSettings
         fields = (
@@ -130,28 +138,19 @@ class SystemSettingsForm(forms.ModelForm):
             'auto_create_next_inspection',
             'require_assigned_employee_before_start',
             'require_result_before_completion',
+            'daily_report_enabled',
+            'daily_report_email',
+            'daily_report_time',
+            'daily_report_weekdays',
+            'daily_report_due_days',
         )
         widgets = {
-            'workday_start': forms.TimeInput(
-                attrs={'type': 'time'},
-                format='%H:%M',
-            ),
-            "workday_end": forms.TimeInput(
-                attrs={'type': 'time',},
-                format='%H:%M',
-            ),
-            "warning_days_before_due": forms.NumberInput(
-                attrs={
-                    'min': 0,
-                    'placeholder': translate('For example: 14'),
-                },
-            ),
-            "critical_days_before_due": forms.NumberInput(
-                attrs={
-                    'min': 0,
-                    'placeholder': translate('For example: 3'),
-                },
-            ),
+            'workday_start': forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'),
+            "workday_end": forms.TimeInput(attrs={'type': 'time',}, format='%H:%M'),
+            "warning_days_before_due": forms.NumberInput(attrs={'min': 0, 'placeholder': translate('For example: 14')}),
+            "critical_days_before_due": forms.NumberInput(attrs={'min': 0, 'placeholder': translate('For example: 3')}),
+            'daily_report_time': forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'),
+            'daily_report_due_days': forms.NumberInput(attrs={'min': 0}),
         }
         help_texts = {
             'default_calendar_period': translate('Select the default period displayed in the calendar.'),
@@ -164,6 +163,10 @@ class SystemSettingsForm(forms.ModelForm):
             'auto_create_next_inspection': translate('Automatically prepare the next inspection after successful completion.'),
             'require_assigned_employee_before_start': translate('Prevent an activity from starting without an assigned employee.'),
             'require_result_before_completion': translate('Prevent an inspection from being completed without a result.'),
+            'daily_report_enabled': translate('Automatically generate and send laboratory reports.'),
+            'daily_report_email': translate('Email address of the report recipient.'),
+            'daily_report_time': translate('Select the time for generating the daily report.'),
+            'daily_report_due_days': translate('Number of days to include in upcoming inspections.'),
         }
         error_messages = {
             'default_calendar_period': {'required': translate('Select the default calendar period.')},
@@ -189,6 +192,7 @@ class SystemSettingsForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['workday_start'].input_formats = ['%H:%M']
         self.fields['workday_end'].input_formats = ['%H:%M']
+        self.fields['daily_report_time'].input_formats = ['%H:%M']
 
 
 class DashboardFilterForm(forms.Form):

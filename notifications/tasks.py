@@ -9,7 +9,7 @@ from datetime import datetime
 from django.db import transaction
 from smtplib import SMTPRecipientsRefused, SMTPResponseException, SMTPException
 from .selectors import get_reminder_contacts
-
+from .services import generate_scheduled_daily_lab_report, process_pending_daily_lab_reports
 
 class TemporaryEmailError(Exception):
     ...
@@ -177,3 +177,9 @@ def dispatch_pending_customer_reminders() -> None:
             send_customer_reminder_email_task.apply_async(args=(reminder.pk,))
             reminder.email_needs_dispatch = False
             reminder.save(update_fields=['email_needs_dispatch'])
+
+
+@shared_task(ignore_result=True, store_errors_even_if_ignored=True)
+def process_daily_lab_reports() -> None:
+    generate_scheduled_daily_lab_report()
+    process_pending_daily_lab_reports()

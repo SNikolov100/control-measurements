@@ -147,3 +147,50 @@ class CustomerReminderItem(models.Model):
                 name='unique_customer_reminder_equipment',
             ),
         ]
+
+
+class DailyLaboratoryReport(models.Model):
+    report_date = models.DateField(
+        unique=True,
+        verbose_name=translate('Report date'),
+    )
+    generated_at = models.DateTimeField(
+        editable=False,
+        verbose_name=translate('Generated at'),
+    )
+    recipient = models.EmailField(
+        verbose_name=translate('Recipient'),
+    )
+    subject = models.CharField(
+        max_length=255,
+        verbose_name=translate('Subject'),
+    )
+    body = models.TextField(
+        verbose_name=translate('Body'),
+    )
+    email_sent_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name=translate('Email sent at'),
+    )
+    email_failed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name=translate('Email failed at'),
+    )
+    next_attempt_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name=translate('Next email attempt at'),
+    )
+
+    def __str__(self):
+        return f'{self.report_date} - {self.subject}'
+
+    class Meta:
+        ordering = ('-report_date',)
+        verbose_name = translate('Daily laboratory report')
+        verbose_name_plural = translate('Daily laboratory reports')

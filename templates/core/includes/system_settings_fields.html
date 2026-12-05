@@ -61,4 +61,40 @@
         {% render_field form.require_assigned_employee_before_start label="Require an assigned employee before start" %}
         {% render_field form.require_result_before_completion label="Require a result before completion" %}
     </section>
+    <section class="settings-group">
+        <div class="settings-group-header">
+            <h3>Daily laboratory report</h3>
+
+            <p>
+                Configure automatic laboratory reports,
+                recipients and reporting schedule.
+            </p>
+        </div>
+
+        {% render_field form.daily_report_enabled %}
+        {% render_field form.daily_report_email %}
+
+        <div class="settings-inline-grid">
+            {% render_field form.daily_report_time %}
+            {% render_field form.daily_report_due_days %}
+        </div>
+
+        <fieldset class="form-field">
+            <legend class="form-label">
+                {{ form.daily_report_weekdays.label }}
+            </legend>
+
+            {{ form.daily_report_weekdays.errors }}
+
+            {% for day in form.daily_report_weekdays %}
+                <label class="form-checkbox-field">
+                    {{ day.tag }}
+
+                    <span class="form-checkbox-label">
+                        {{ day.choice_label }}
+                    </span>
+                </label>
+            {% endfor %}
+        </fieldset>
+    </section>
 </div>

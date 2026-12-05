@@ -1,7 +1,7 @@
 from django.db.models import Count, Q, Prefetch
 from equipment.models import EquipmentLabStay
 from equipment.selectors import get_active_equipment_outside_lab, get_lab_stay_counts, get_due_equipment
-from inspections.models import Inspection
+from inspections.models import Inspection, InspectionHistory
 from datetime import date, datetime, time, timedelta
 from django.utils import timezone
 from employees.models import Employee
@@ -52,6 +52,15 @@ def group_lab_stays_by_customer(lab_stays: list[EquipmentLabStay]) -> list[dict]
     return result
 
 
+
+def get_daily_inspection_events(selected_date: date):
+    tz = timezone.get_default_timezone()
+    day_start = datetime.combine(selected_date, time.min, tzinfo=tz)
+    day_end = datetime.combine(selected_date + timedelta(days=1), time.min, tzinfo=tz)
+
+    return InspectionHistory.objects.filter(changed_at__gte=day_start, changed_at__lt=day_end)
+
+
 def get_daily_lab_summary(selected_date: date) -> dict[str, int]:
     tz = timezone.get_default_timezone()
     day_start = datetime.combine(selected_date, time.min, tzinfo=tz)
@@ -77,7 +86,13 @@ def get_daily_lab_summary(selected_date: date) -> dict[str, int]:
             unsuccessful_activities=Count('pk', filter=Q(result=Inspection.Result.FAILED)),
         )
     )
-    return {**equipment_counts, **activity_counts}
+    event_counts = (get_daily_inspection_events(selected_date).aggregate(
+        started_activities=Count('inspection_id', filter=Q(event_type=InspectionHistory.EventType.STARTED), distinct=True),
+        resumed_activities=Count('inspection_id', filter=Q(event_type=InspectionHistory.EventType.RESUMED), distinct=True),
+        interrupted_activities=Count('inspection_id', filter=Q(event_type=InspectionHistory.EventType.INTERRUPTED), distinct=True),
+        cancelled_activities=Count('inspection_id', filter=Q(event_type=InspectionHistory.EventType.CANCELLED), distinct=True),
+    ))
+    return {**equipment_counts, **activity_counts, **event_counts}
 
 
 def get_inspection_due_overview(*, today: date, end_date: date) -> dict:
@@ -136,3 +151,41 @@ def get_employee_workload() -> dict:
         'available_employees': available_employees,
         'busy_employees': busy_employees,
     }
+
+
+def get_daily_employee_summary(selected_date: date) -> list[dict]:
+    event_fields = {
+        InspectionHistory.EventType.STARTED: 'started_activities',
+        InspectionHistory.EventType.RESUMED: 'resumed_activities',
+        InspectionHistory.EventType.INTERRUPTED: 'interrupted_activities',
+        InspectionHistory.EventType.COMPLETED: 'completed_activities',
+    }
+    employees = {employee.pk:
+        {
+            'employee_id': employee.pk,
+            'employee_name': employee.full_name,
+            **dict.fromkeys(event_fields.values(), 0),
+        }
+        for employee in Employee.objects.filter(is_active=True).select_related('person')
+    }
+    events = get_daily_inspection_events(selected_date).filter(event_type__in=event_fields.keys()).values_list('inspection_id', 'event_type', 'details')
+    counted_events = set()
+
+    for inspection_id, event_type, details in events:
+        for employee in details.get('employees', []):
+            employee_id = employee['id']
+            statistics = employees.setdefault(employee_id,
+                {
+                    'employee_id': employee_id,
+                    'employee_name': employee['name'],
+                    **dict.fromkeys(event_fields.values(), 0),
+                },
+            )
+            event_key = (employee_id, inspection_id, event_type)
+            if event_key in counted_events:
+                continue
+
+            counted_events.add(event_key)
+            statistics[event_fields[event_type]] += 1
+
+    return sorted(employees.values(), key=lambda employee: employee['employee_name'].casefold())

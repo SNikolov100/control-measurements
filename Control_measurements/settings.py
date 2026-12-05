@@ -279,6 +279,7 @@ CELERY_TASK_ROUTES = {
     'notifications.tasks.dispatch_pending_notification_emails': {'queue': 'emails'},
     'notifications.tasks.send_customer_reminder_email_task': {'queue': 'emails'},
     'notifications.tasks.dispatch_pending_customer_reminders': {'queue': 'emails'},
+    'notifications.tasks.process_daily_lab_reports': {'queue': 'emails'},
 }
 
 CELERY_BEAT_SCHEDULE = {
@@ -292,6 +293,11 @@ CELERY_BEAT_SCHEDULE = {
             'schedule': 30.0,
             'options': {'expires': 30},
     },
+    'process-daily-lab-reports': {
+        'task': 'notifications.tasks.process_daily_lab_reports',
+        'schedule': 300.0,
+        'options': {'expires': 300},
+},
 
 }
 

@@ -1,10 +1,15 @@
 from django.conf import settings
 from django.core.mail import send_mail
-from .models import Notification, CustomerReminder
+from .models import Notification, CustomerReminder, DailyLaboratoryReport
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.utils.translation import gettext_lazy as translate
-
+from datetime import datetime, timedelta
+from django.template.loader import render_to_string
+from django.utils import timezone
+from equipment.selectors import get_current_lab_stays
+from core.selectors import (get_current_lab_summary, group_lab_stays_by_customer, get_daily_lab_summary,
+    get_inspection_due_overview, get_daily_employee_summary, get_employee_workload)
 
 def get_customer_reminder_recipients(*, customer, send_to_customer, contacts):
     recipients = []
@@ -96,3 +101,36 @@ def send_customer_reminder_email(reminder: CustomerReminder) -> int:
         recipient_list=reminder.recipients,
         fail_silently=False,
     )
+
+
+
+def build_daily_lab_report_email(*, generated_at: datetime, due_days: int) -> tuple[str, str]:
+    local_generated_at = timezone.localtime(generated_at)
+    report_date = local_generated_at.date()
+    due_end_date = report_date + timedelta(days=due_days)
+    lab_stays = get_current_lab_stays()
+    employee_workload = get_employee_workload()
+    employee_summary = get_daily_employee_summary(report_date)
+    busy_employees = {employee.pk: len(employee.current_activities) for employee in employee_workload['busy_employees']}
+
+    for employee in employee_summary:
+        employee['in_progress_activities'] = busy_employees.get(employee['employee_id'], 0)
+
+    context = {
+        'generated_at': local_generated_at,
+        'report_date': report_date,
+        'due_end_date': due_end_date,
+        'daily_summary': get_daily_lab_summary(report_date),
+        'current_summary': get_current_lab_summary(lab_stays),
+        'customer_groups': group_lab_stays_by_customer(lab_stays),
+        'due_overview': get_inspection_due_overview(today=report_date, end_date=due_end_date),
+        'employee_summary': employee_summary,
+        'employee_workload': employee_workload,
+    }
+    subject = f'Daily laboratory report — {report_date:%d.%m.%Y}'
+    body = render_to_string('notifications/emails/daily_lab_report.txt', context).strip()
+    return subject, body
+
+
+def send_daily_lab_report_email(report: DailyLaboratoryReport) -> int:
+    return send_mail(subject=report.subject, message=report.body, from_email=settings.DEFAULT_FROM_EMAIL, recipient_list=[report.recipient], fail_silently=False)
