@@ -18,6 +18,8 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from functools import partial
+from django.views import defaults
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -31,6 +33,11 @@ urlpatterns = [
     path('api/', include('Control_measurements.api_urls')),
     path('notifications/', include('notifications.urls')),
 ]
+
+handler403 = partial(defaults.permission_denied, template_name='errors/403.html')
+handler404 = partial(defaults.page_not_found, template_name='errors/404.html')
+handler500 = partial(defaults.server_error, template_name='errors/500.html')
+
 
 if settings.DEBUG:
     urlpatterns += static(

@@ -28,6 +28,7 @@ SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv("DJANGO_DEBUG", "False").strip().lower() == "true"
+MAINTENANCE_MODE = (os.getenv("DJANGO_MAINTENANCE_MODE", "False").strip().lower() == "true")
 
 ALLOWED_HOSTS = [
     host.strip()
@@ -90,6 +91,7 @@ AUTH_USER_MODEL = 'accounts.AppUser'
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
+    'core.middleware.MaintenanceModeMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     "django.middleware.locale.LocaleMiddleware",
     'django.middleware.common.CommonMiddleware',
@@ -262,7 +264,12 @@ CELERY_TASK_TRACK_STARTED = True
 CELERY_RESULT_EXPIRES = 3600
 
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_WORKER_HIJACK_ROOT_LOGGER = False
+CELERY_WORKER_LOG_FORMAT = '%(asctime)s [%(levelname)s] %(name)s: %(message)s'
+CELERY_WORKER_TASK_LOG_FORMAT = '%(asctime)s [%(levelname)s] %(name)s [%(task_name)s:%(task_id)s]: %(message)s'
+
 CELERY_TASK_DEFAULT_QUEUE = 'celery'
 
 CELERY_TASK_QUEUES = (
@@ -310,3 +317,34 @@ CELERY_REDIS_SOCKET_CONNECT_TIMEOUT = 2
 CELERY_REDIS_SOCKET_TIMEOUT = 5
 
 PUBLIC_BASE_URL = os.environ['PUBLIC_BASE_URL'].rstrip('/')
+
+CSRF_FAILURE_VIEW = 'core.error_views.csrf_failure_view'
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'standard': {
+        'format': '%(asctime)s [%(levelname)s] %(name)s: %(message)s'}},
+    'handlers': {'console': {
+        'class': 'logging.StreamHandler',
+        'formatter': 'standard',
+        'level': 'INFO',
+        },
+    },
+    'root': {
+        'handlers': ['console'],
+        'level': 'INFO'
+    },
+    'loggers': {
+        'django': {
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+        'django.server': {
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+    },
+}

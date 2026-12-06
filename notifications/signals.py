@@ -6,6 +6,9 @@ from inspections.models import Inspection
 from .choices import NotificationType, EmailStatus
 from .models import Notification
 from equipment.signals import site_ready_for_handover
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 @receiver(m2m_changed, sender=Inspection.assigned_employees.through, dispatch_uid='notifications.activity_assigned')
@@ -30,4 +33,4 @@ def notify_assigned_employees(sender, instance, action, reverse, pk_set, using, 
 
 @receiver(site_ready_for_handover, dispatch_uid='notifications.site_ready_for_handover')
 def notify_site_ready_for_handover(sender, customer_site_id, **kwargs):
-    print(f'Site {customer_site_id} is ready for handover.')
+    logger.info('Site %s is ready for handover.', customer_site_id)

@@ -1,0 +1,25 @@
+{% extends "errors/error_base.html" %}
+
+{% block title %}403 - Security verification failed{% endblock %}
+
+{% block status_code %}403{% endblock %}
+
+{% block heading %}Security verification failed{% endblock %}
+
+{% block message %}
+    <p>
+        Your request could not be completed because
+        the security verification failed.
+    </p>
+
+    <p>
+        Please return to the page, refresh it
+        and try again.
+    </p>
+{% endblock %}
+
+{% block actions %}
+    <a href="{% url 'core:home' %}" class="home-link">
+        Back to home
+    </a>
+{% endblock %}

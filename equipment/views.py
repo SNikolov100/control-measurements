@@ -415,8 +415,9 @@ class HandoverReviewView(TemplateView):
             common_form.add_error(None, exc)
             return self.render_to_response(self.get_context_data(common_form=common_form, formset=formset))
 
-        except DatabaseError:
-            logger.exception('Handover database error for customer site %s', self.customer_site.pk)
+
+        except DatabaseError as exc:
+            logger.error('Database error during handover. Customer site ID: %s. Error type: %s.', self.customer_site.pk, type(exc).__name__)
             messages.error(request, translate('The handover result could not be confirmed. Check the equipment status before trying again.'))
             return self.redirect_to_selection()
 

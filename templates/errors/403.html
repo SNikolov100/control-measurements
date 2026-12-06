@@ -1,0 +1,25 @@
+{% extends "errors/error_base.html" %}
+
+{% block title %}403 - Forbidden{% endblock %}
+
+{% block status_code %}403{% endblock %}
+
+{% block heading %}Access denied{% endblock %}
+
+{% block message %}
+    <p>
+        You do not have permission to access this page
+        or perform this action.
+    </p>
+
+    <p>
+        If you believe this is an error,
+        please contact your system administrator.
+    </p>
+{% endblock %}
+
+{% block actions %}
+    <a href="{% url 'core:home' %}" class="home-link">
+        Back to home
+    </a>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "errors/error_base.html" %}
+
+{% block title %}503 - Maintenance{% endblock %}
+
+{% block status_code %}503{% endblock %}
+
+{% block heading %}System under maintenance{% endblock %}
+
+{% block message %}
+    <p>
+        The system is temporarily unavailable due to maintenance.
+    </p>
+
+    <p>Please try again later.</p>
+{% endblock %}
+
+{% block footer %}
+    Thank you for your patience.
+{% endblock %}

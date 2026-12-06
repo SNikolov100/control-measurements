@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>{% block title %}Error{% endblock %} | Control Measurements</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 24px;
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #f0f2f5;
+            color: #17202a;
+            line-height: 1.5;
+        }
+
+        .error-card {
+            width: 100%;
+            max-width: 600px;
+            padding: 40px;
+            text-align: center;
+            background-color: #ffffff;
+            border-radius: 14px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+        }
+
+        .brand {
+            color: #16324f;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .status-code {
+            margin: 24px 0 8px;
+            font-size: 80px;
+            font-weight: bold;
+            color: #16324f;
+            line-height: 1;
+        }
+
+        h1 {
+            font-size: 28px;
+            color: #16324f;
+        }
+
+        p {
+            color: #65717e;
+        }
+
+        .home-link {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 12px 24px;
+            border-radius: 8px;
+            background-color: #16324f;
+            color: #ffffff;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .home-link:hover {
+            background-color: #244b70;
+        }
+
+        footer {
+            margin-top: 32px;
+            padding-top: 20px;
+            border-top: 1px solid #e3e7eb;
+            font-size: 14px;
+            color: #65717e;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="error-card">
+
+        <div class="brand">Control Measurements</div>
+
+        <div class="status-code">
+            {% block status_code %}{% endblock %}
+        </div>
+
+        <h1>{% block heading %}{% endblock %}</h1>
+
+        {% block message %}{% endblock %}
+
+        {% block actions %}{% endblock %}
+
+        <footer>
+            {% block footer %}
+                Control Measurements
+            {% endblock %}
+        </footer>
+
+    </main>
+</body>
+</html>

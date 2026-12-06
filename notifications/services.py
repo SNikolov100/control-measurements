@@ -249,10 +249,10 @@ def process_pending_system_email() -> None:
             if is_temporary_email_error(exc):
                 email.next_attempt_at = (timezone.now() + timedelta(minutes=5))
                 email.save(update_fields=['next_attempt_at'])
-                logger.warning('Temporary error for system email %s', email.pk)
+                logger.warning('Temporary email error for system email %s: %s', email.pk, type(exc).__name__)
                 return
 
-            logger.error('Permanent error for system email %s', email.pk)
+            logger.error('Permanent email error for system email %s: %s', email.pk, type(exc).__name__)
             sent = False
 
         if sent:

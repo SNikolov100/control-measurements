@@ -38,6 +38,7 @@ class SingleRecordFormViewMixin:
         return super().form_valid(form)
 
 class ConfirmedDeleteMixin:
+    http_method_names = ['get', 'post', 'head', 'options']
     form_class = DeleteConfirmationForm
     deletion_error_message = translate('This record cannot be deleted because it is currently in use.')
 
@@ -46,6 +47,15 @@ class ConfirmedDeleteMixin:
 
     def get_deletion_error_message(self):
         return self.deletion_error_message
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        if self.is_deletion_blocked():
+            context['deletion_blocked'] = True
+            context['deletion_error'] = self.get_deletion_error_message()
+
+        return context
 
     def render_deletion_blocked(self, form):
         context = self.get_context_data(form=form)

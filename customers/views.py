@@ -15,6 +15,7 @@ from equipment.view_mixins import EquipmentRegistrationMixin
 from django.utils.translation import gettext_lazy as translate
 from django.db.models import Prefetch
 from equipment.selectors import with_open_lab_stay, with_open_activity
+from .selectors import with_contact_usage
 
 
 
@@ -91,11 +92,17 @@ class CustomerSiteDetailView(CustomerParentMixin, DetailView):
     def get_queryset(self):
         equipment_queryset = with_open_lab_stay(Equipment.objects.select_related('equipment_type', 'equipment_type__specialty'))
         equipment_queryset = with_open_activity(equipment_queryset)
+        contacts_queryset = with_contact_usage(CustomerContact.objects.all())
+
         return (super().get_queryset()
             .filter(customer=self.customer)
             .select_related('customer')
-            .prefetch_related('contacts', Prefetch('equipment_items', queryset=equipment_queryset))
+            .prefetch_related(
+                Prefetch('contacts', queryset=contacts_queryset),
+                Prefetch('equipment_items', queryset=equipment_queryset),
+            )
         )
+
 
 class CustomerContactCreateView(PermissionAwareSuccessMixin, CustomerSiteParentMixin, CreateView):
     model = CustomerContact
@@ -131,7 +138,8 @@ class CustomerContactDetailView(CustomerSiteParentMixin, ConfirmedDeleteMixin, D
     context_object_name = 'contact'
 
     def get_queryset(self):
-        return super().get_queryset().filter(site=self.site).select_related('site','site__customer',)
+        queryset = super().get_queryset().filter(site=self.site).select_related('site', 'site__customer')
+        return with_contact_usage(queryset)
 
 class CustomerContactDeleteView(PermissionAwareSuccessMixin, CustomerSiteParentMixin, ConfirmedDeleteMixin, DeleteView):
     model = CustomerContact
@@ -139,11 +147,17 @@ class CustomerContactDeleteView(PermissionAwareSuccessMixin, CustomerSiteParentM
     template_name = 'customer/customer_contact_delete.html'
     context_object_name = 'contact'
     deletion_error_message = (
-        translate('This contact cannot be deleted because it is used by one or more activities. Deactivate the contact instead.')
+        translate('This contact cannot be deleted because it is used by one or more activities or laboratory stays. Deactivate the contact instead.')
     )
 
     def get_queryset(self):
         return super().get_queryset().filter(site=self.site)
+
+    def is_deletion_blocked(self):
+        return with_contact_usage(CustomerContact.objects.filter(pk=self.object.pk)).filter(is_used=True).exists()
+
+
+
 
 class CustomerSiteEquipmentCreateView(PermissionAwareSuccessMixin, CustomerSiteParentMixin, EquipmentRegistrationMixin, CreateView):
     model = Equipment

@@ -95,9 +95,13 @@
                 Edit contact
             </a>{% endif_can_access %}
 
-            {% if_can_access 'customers:contact-delete' %}<a class="button button-danger" href="{% url 'customers:contact-delete' customer.slug site.slug contact.pk %}">
-                Delete contact
-            </a>{% endif_can_access %}
+            {% if not contact.is_used %}
+                {% if_can_access 'customers:contact-delete' %}
+                    <a class="button button-danger" href="{% url 'customers:contact-delete' customer.slug site.slug contact.pk %}">
+                        Delete contact
+                    </a>
+                {% endif_can_access %}
+            {% endif %}
         </div>
     </header>
 
@@ -291,9 +295,9 @@
                     {% status_badge contact.is_active %}
                 </dd>
 
-                <dt>Used in activities</dt>
+                <dt>Used in activities or laboratory stays</dt>
                 <dd>
-                    {% if contact.delivered_inspections.exists %}
+                    {% if contact.is_used %}
                         {% status_badge "warning" "Yes" %}
                     {% else %}
                         {% status_badge "no" %}

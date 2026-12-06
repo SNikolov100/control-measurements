@@ -72,9 +72,9 @@
             {% endif %}
         </dd>
 
-        <dt>Used in activities</dt>
+        <dt>Used in activities or laboratory stays</dt>
         <dd>
-            {% if contact.delivered_inspections.exists %}
+            {% if deletion_blocked %}
                 Yes
             {% else %}
                 No

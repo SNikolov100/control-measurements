@@ -1,0 +1,22 @@
+{% extends "errors/error_base.html" %}
+
+{% block title %}404 - Page not found{% endblock %}
+
+{% block status_code %}404{% endblock %}
+
+{% block heading %}Page not found{% endblock %}
+
+{% block message %}
+    <p>
+        The page you are looking for does not exist
+        or may have been moved.
+    </p>
+
+    <p>Please check the address or return to the home page.</p>
+{% endblock %}
+
+{% block actions %}
+    <a href="{% url 'core:home' %}" class="home-link">
+        Back to home
+    </a>
+{% endblock %}

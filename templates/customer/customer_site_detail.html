@@ -319,26 +319,23 @@
                             </div>
 
                             <div class="contact-card-actions">
-                                {% if_can_access 'customers:contact-details' %}<a
-                                    class="button button-small"
-                                    href="{% url 'customers:contact-details' customer.slug site.slug contact.pk %}"
-                                >
+                                {% if_can_access 'customers:contact-details' %}
+                                    <a class="button button-small" href="{% url 'customers:contact-details' customer.slug site.slug contact.pk %}">
                                     Details
                                 </a>{% endif_can_access %}
 
-                                {% if_can_access 'customers:contact-edit' %}<a
-                                    class="button button-small"
-                                    href="{% url 'customers:contact-edit' customer.slug site.slug contact.pk %}"
-                                >
+                                {% if_can_access 'customers:contact-edit' %}
+                                    <a class="button button-small" href="{% url 'customers:contact-edit' customer.slug site.slug contact.pk %}">
                                     Edit
                                 </a>{% endif_can_access %}
 
-                                {% if_can_access 'customers:contact-delete' %}<a
-                                    class="button button-small button-danger"
-                                    href="{% url 'customers:contact-delete' customer.slug site.slug contact.pk %}"
-                                >
-                                    Delete
-                                </a>{% endif_can_access %}
+                                {% if not contact.is_used %}
+                                    {% if_can_access 'customers:contact-delete' %}
+                                        <a class="button button-small button-danger" href="{% url 'customers:contact-delete' customer.slug site.slug contact.pk %}">
+                                            Delete
+                                        </a>
+                                    {% endif_can_access %}
+                                {% endif %}
                             </div>
                         </article>
                     {% endfor %}
@@ -352,10 +349,8 @@
                         over equipment for an activity.
                     </p>
 
-                    {% if_can_access 'customers:contact-create' %}<a
-                        class="button button-primary"
-                        href="{% url 'customers:contact-create' customer.slug site.slug %}"
-                    >
+                    {% if_can_access 'customers:contact-create' %}
+                        <a class="button button-primary" href="{% url 'customers:contact-create' customer.slug site.slug %}">
                         Add responsible contact
                     </a>{% endif_can_access %}
                 </div>
@@ -374,10 +369,8 @@
                     </p>
                 </div>
 
-                {% if_can_access 'customers:site-equipment-create' %}<a
-                    class="button button-primary"
-                    href="{% url 'customers:site-equipment-create' customer.slug site.slug %}"
-                >
+                {% if_can_access 'customers:site-equipment-create' %}
+                    <a class="button button-primary" href="{% url 'customers:site-equipment-create' customer.slug site.slug %}">
                     Add equipment
                 </a>{% endif_can_access %}
             </div>
@@ -446,10 +439,8 @@
                                                     Details
                                                 </span>{% endif_can_access %}
 
-                                                {% if_can_access 'equipment:edit' %}<a
-                                                    class="button button-small"
-                                                    href="{% url 'equipment:edit' equipment.slug %}"
-                                                >
+                                                {% if_can_access 'equipment:edit' %}
+                                                    <a class="button button-small" href="{% url 'equipment:edit' equipment.slug %}">
                                                     Edit
                                                 </a>{% endif_can_access %}
                                                 {% if equipment.has_open_lab_stay and not equipment.has_open_activity %}
@@ -481,10 +472,8 @@
                         customer site.
                     </p>
 
-                    {% if_can_access 'customers:site-equipment-create' %}<a
-                        class="button button-primary"
-                        href="{% url 'customers:site-equipment-create' customer.slug site.slug %}"
-                    >
+                    {% if_can_access 'customers:site-equipment-create' %}
+                        <a class="button button-primary" href="{% url 'customers:site-equipment-create' customer.slug site.slug %}">
                         Add equipment
                     </a>{% endif_can_access %}
                 </div>

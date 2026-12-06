@@ -1,0 +1,33 @@
+{% extends "errors/error_base.html" %}
+
+{% block title %}500 - Internal server error{% endblock %}
+
+{% block status_code %}500{% endblock %}
+
+{% block heading %}Internal server error{% endblock %}
+
+{% block message %}
+    <p>
+        An unexpected error occurred while
+        processing your request.
+    </p>
+
+    <p>
+        Please try again later.
+        If the problem persists, contact your system administrator.
+    </p>
+{% endblock %}
+
+{% block actions %}
+    {% url 'core:home' as home_url %}
+
+    {% if home_url %}
+        <a href="{{ home_url }}" class="home-link">
+            Back to home
+        </a>
+    {% endif %}
+{% endblock %}
+
+{% block footer %}
+    We apologize for the inconvenience.
+{% endblock %}
