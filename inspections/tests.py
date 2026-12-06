@@ -175,3 +175,4 @@ class InspectionCompletionTests(BaseTestCase):
         self.assertEqual(self.equipment.status, Equipment.Status.IN_SERVICE)
         self.assertTrue(self.lab_stay.has_completed_activity)
         self.assertTrue(self.inspection.history.filter(event_type=InspectionHistory.EventType.COMPLETED, actor=self.user).exists())
+        self.assertEqual(Inspection.objects.filter(lab_stay__equipment=self.equipment, ).count(), 1)

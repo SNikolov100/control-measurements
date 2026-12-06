@@ -119,10 +119,6 @@ class SystemSettings(TimestampMixin, SingleRecordMixin):
         default = True,
         verbose_name = translate('Show overdue alerts'),
     )
-    auto_create_next_inspection = models.BooleanField(
-        default = True,
-        verbose_name = translate('Automatically create next inspection'),
-    )
     require_assigned_employee_before_start = models.BooleanField(
         default = True,
         verbose_name = translate('Require assigned employee before start'),

@@ -1,8 +1,11 @@
 from django.contrib.auth.models import Group, Permission
 from django.db import transaction
 
+
 READ = ('view',)
+EDIT = ('view', 'add', 'change')
 FULL = ('view', 'add', 'change', 'delete')
+
 
 ROLE_PERMISSIONS = {
     'Employee': {
@@ -12,15 +15,15 @@ ROLE_PERMISSIONS = {
         'inspections.inspection': READ,
     },
     'Operator': {
-        'customers.customer': FULL,
-        'customers.customersite': FULL,
+        'customers.customer': EDIT,
+        'customers.customersite': EDIT,
         'customers.customercontact': FULL,
         'employees.employee': READ,
         'employees.employeehistory': READ,
         'equipment.equipmenttype': FULL,
-        'equipment.equipment': FULL,
+        'equipment.equipment': EDIT,
         'equipment.equipmentstatushistory': READ,
-        'inspections.inspection': FULL,
+        'inspections.inspection': ('view', 'add'),
         'notifications.customerreminder': ('view', 'add'),
     },
 }
