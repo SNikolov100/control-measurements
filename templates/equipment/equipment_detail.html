@@ -79,7 +79,7 @@
         </div>
 
         <div class="page-actions">
-            {% if_can_access 'equipment:edit' %}<a class="button" href="{% url 'equipment:edit' equipment.slug %}" >
+            {% if_can_access 'equipment:edit' %}<a class="button" href="{% url 'equipment:edit' equipment.slug %}?next={{ request.get_full_path|urlencode:'' }}" >
                 Edit equipment
             </a>{% endif_can_access %}
             {% if equipment.has_open_lab_stay and not equipment.has_open_activity %}
@@ -102,50 +102,61 @@
         </div>
     </header>
     <section class="equipment-image-card">
-        <div class="equipment-image-container">
-            {% if equipment.image %}
-                <a
-                    href="{{ equipment.image.url }}"
-                    target="_blank"
-                    rel="noopener"
-                >
-                    <img
-                        class="equipment-detail-image"
-                        src="{{ equipment.image.url }}"
-                        alt="{{ equipment.equipment_type.name }}"
+        {% with image=equipment.effective_image %}
+            <div class="equipment-image-container">
+                {% if image %}
+                    <a
+                        href="{{ image.url }}"
+                        target="_blank"
+                        rel="noopener"
                     >
-                </a>
-            {% else %}
-                <div class="equipment-image-placeholder">
-                    <span>No equipment image</span>
-                </div>
-            {% endif %}
-        </div>
-
-        <div class="equipment-image-content">
-            <h2>Equipment image</h2>
-
-            {% if equipment.image %}
-                <p>
-                    Select the image to open the original file.
-                </p>
-            {% else %}
-                <p>
-                    No image has been uploaded for this equipment.
-                </p>
-            {% endif %}
-
-            {% if_can_access 'equipment:edit' %}<a
-                class="button button-small"
-                href="{% url 'equipment:edit' equipment.slug %}"
-            >
-                {% if equipment.image %}
-                    Replace image
+                        <img
+                            class="equipment-detail-image"
+                            src="{{ image.url }}"
+                            alt="{{ equipment.equipment_type.name }}"
+                        >
+                    </a>
                 {% else %}
-                    Add image
+                    <div class="equipment-image-placeholder">
+                        <span>No equipment image</span>
+                    </div>
                 {% endif %}
-            </a>{% endif_can_access %}
-        </div>
+            </div>
+
+            <div class="equipment-image-content">
+                <h2>Equipment image</h2>
+
+                {% if equipment.image %}
+                    <p>
+                        Individual image of this equipment.
+                        Select the image to open the original file.
+                    </p>
+                {% elif image %}
+                    <p>
+                        Representative image of the equipment type.
+                        No individual image has been uploaded.
+                    </p>
+                {% else %}
+                    <p>
+                        No image has been uploaded for this equipment
+                        or its equipment type.
+                    </p>
+                {% endif %}
+
+                {% if_can_access 'equipment:edit' %}
+                    <a
+                        class="button button-small"
+                        href="{% url 'equipment:edit' equipment.slug %}?next={{ request.get_full_path|urlencode:'' }}"
+                    >
+                        {% if equipment.image %}
+                            Replace image
+                        {% else %}
+                            Add image
+                        {% endif %}
+                    </a>
+                {% endif_can_access %}
+            </div>
+        {% endwith %}
     </section>
     <div class="detail-layout">
         <div class="equipment-detail-grid">

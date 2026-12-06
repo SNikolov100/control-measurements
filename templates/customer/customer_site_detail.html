@@ -370,7 +370,7 @@
                 </div>
 
                 {% if_can_access 'customers:site-equipment-create' %}
-                    <a class="button button-primary" href="{% url 'customers:site-equipment-create' customer.slug site.slug %}">
+                    <a class="button button-primary" href="{% url 'customers:site-equipment-create' customer.slug site.slug %}?next={{ request.get_full_path|urlencode:'' }}">
                     Add equipment
                 </a>{% endif_can_access %}
             </div>
@@ -393,14 +393,35 @@
                                 {% for equipment in site.equipment_items.all %}
                                     <tr>
                                         <td>
-                                            <div class="equipment-identity">
-                                                <span class="table-primary-text">
-                                                    {{ equipment.equipment_type.name }}
+                                            <div class="equipment-name-with-image">
+
+                                                <span class="equipment-thumbnail">
+                                                    {% with image=equipment.effective_image %}
+                                                        {% if image %}
+                                                            <img
+                                                                class="equipment-thumbnail-image"
+                                                                src="{{ image.url }}"
+                                                                alt="{{ equipment.equipment_type.name }}"
+                                                                loading="lazy"
+                                                            >
+                                                        {% else %}
+                                                            <span aria-hidden="true">
+                                                                {{ equipment.equipment_type.name|slice:":1"|upper }}
+                                                            </span>
+                                                        {% endif %}
+                                                    {% endwith %}
                                                 </span>
 
-                                                <span class="equipment-number">
-                                                    {{ equipment.equipment_type.specialty.short_name }}
-                                                </span>
+                                                <div class="equipment-identity">
+                                                    <span class="table-primary-text">
+                                                        {{ equipment.equipment_type.name }}
+                                                    </span>
+
+                                                    <span class="equipment-number">
+                                                        {{ equipment.equipment_type.specialty.short_name }}
+                                                    </span>
+                                                </div>
+
                                             </div>
                                         </td>
 
@@ -440,7 +461,7 @@
                                                 </span>{% endif_can_access %}
 
                                                 {% if_can_access 'equipment:edit' %}
-                                                    <a class="button button-small" href="{% url 'equipment:edit' equipment.slug %}">
+                                                    <a class="button button-small" href="{% url 'equipment:edit' equipment.slug %}?next={{ request.get_full_path|urlencode:'' }}">
                                                     Edit
                                                 </a>{% endif_can_access %}
                                                 {% if equipment.has_open_lab_stay and not equipment.has_open_activity %}
@@ -473,7 +494,7 @@
                     </p>
 
                     {% if_can_access 'customers:site-equipment-create' %}
-                        <a class="button button-primary" href="{% url 'customers:site-equipment-create' customer.slug site.slug %}">
+                        <a class="button button-primary" href="{% url 'customers:site-equipment-create' customer.slug site.slug %}?next={{ request.get_full_path|urlencode:'' }}">
                         Add equipment
                     </a>{% endif_can_access %}
                 </div>

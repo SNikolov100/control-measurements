@@ -6,10 +6,6 @@ FULL = ('view', 'add', 'change', 'delete')
 
 ROLE_PERMISSIONS = {
     'Employee': {
-        'customers.customer': READ,
-        'customers.customersite': READ,
-        'customers.customercontact': READ,
-        'employees.employee': READ,
         'equipment.equipmenttype': READ,
         'equipment.equipment': READ,
         'equipment.equipmentstatushistory': READ,

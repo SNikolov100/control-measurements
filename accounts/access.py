@@ -35,4 +35,7 @@ def get_access_state(user):
 
         return 'employee_pending'
 
+    if not user.employee.is_active:
+        return 'employee_inactive'
+
     return 'ready'

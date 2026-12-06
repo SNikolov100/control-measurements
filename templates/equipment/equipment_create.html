@@ -64,6 +64,9 @@
 
                 <form method="post" enctype="multipart/form-data" novalidate>
                     {% csrf_token %}
+                {% if next_url %}
+                    <input type="hidden" name="next" value="{{ next_url }}">
+                {% endif %}
 
                     {% include "equipment/includes/equipment_form_fields.html" %}
 
@@ -75,9 +78,17 @@
                             Save equipment
                         </button>
 
-                        {% if_can_access 'equipment:list' %}<a class="button" href="{% url 'equipment:list' %}">
-                            Return without saving
-                        </a>{% endif_can_access %}
+                        {% if next_url %}
+                            <a class="button" href="{{ next_url }}">
+                                Return without saving
+                            </a>
+                        {% else %}
+                            {% if_can_access 'equipment:list' %}
+                                <a class="button" href="{% url 'equipment:list' %}">
+                                    Return without saving
+                                </a>
+                            {% endif_can_access %}
+                        {% endif %}
                     </div>
                 </form>
             </section>

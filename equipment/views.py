@@ -25,6 +25,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.utils.dateparse import parse_datetime
 import logging
 from django.db import DatabaseError, InterfaceError
+from core.view_mixins import ReturnToSourceMixin
 
 
 logger = logging.getLogger(__name__)
@@ -45,13 +46,13 @@ class EquipmentTypeListView(SearchMixin, PaginationMixin, ListView):
     def get_queryset(self):
         return super().get_queryset().select_related('specialty')
 
-class EquipmentTypeCreateView(PermissionAwareSuccessMixin, CreateView):
+class EquipmentTypeCreateView(ReturnToSourceMixin, CreateView):
     model = EquipmentType
     form_class = EquipmentTypeCreateForm
     template_name = 'equipment/equipment_type_create.html'
     success_url = reverse_lazy('equipment:types-list')
 
-class EquipmentTypeEditView(PermissionAwareSuccessMixin, UpdateView):
+class EquipmentTypeEditView(ReturnToSourceMixin, UpdateView):
     model = EquipmentType
     form_class = EquipmentTypeEditForm
     template_name = 'equipment/equipment_type_edit.html'
@@ -129,13 +130,13 @@ class EquipmentListView(StatusFilterMixin, SearchMixin, PaginationMixin, ListVie
         queryset = with_open_lab_stay(queryset)
         return with_latest_stay_completion(queryset)
 
-class EquipmentCreateView(PermissionAwareSuccessMixin, EquipmentRegistrationMixin, CreateView):
+class EquipmentCreateView(ReturnToSourceMixin, EquipmentRegistrationMixin, CreateView):
     model = Equipment
     form_class = EquipmentCreateForm
     template_name = 'equipment/equipment_create.html'
     success_url = reverse_lazy('equipment:list')
 
-class EquipmentEditView(PermissionAwareSuccessMixin, UpdateView):
+class EquipmentEditView(ReturnToSourceMixin, UpdateView):
     model = Equipment
     form_class = EquipmentEditForm
     context_object_name = 'equipment'

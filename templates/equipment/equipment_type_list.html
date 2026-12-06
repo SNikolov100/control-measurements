@@ -49,7 +49,7 @@
                 Equipment registry
             </a>{% endif_can_access %}
 
-            {% if_can_access 'equipment:type-create' %}<a class="button button-primary" href="{% url 'equipment:type-create' %}">
+            {% if_can_access 'equipment:type-create' %}<a class="button button-primary" href="{% url 'equipment:type-create' %}?next={{ request.get_full_path|urlencode:'' }}">
                 Add equipment type
             </a>{% endif_can_access %}
         </div>
@@ -103,15 +103,36 @@
                         {% for equipment_type in equipment_types %}
                             <tr>
                                 <td>
-                                    <span class="table-primary-text">
-                                        {{ equipment_type.name }}
-                                    </span>
+                                    <div class="equipment-name-with-image">
 
-                                    {% if equipment_type.short_name %}
-                                        <span class="table-secondary-text">
-                                            {{ equipment_type.short_name }}
+                                        <span class="equipment-thumbnail">
+                                            {% if equipment_type.image %}
+                                                <img
+                                                    class="equipment-thumbnail-image"
+                                                    src="{{ equipment_type.image.url }}"
+                                                    alt="{{ equipment_type.name }}"
+                                                    loading="lazy"
+                                                >
+                                            {% else %}
+                                                <span aria-hidden="true">
+                                                    {{ equipment_type.name|slice:":1"|upper }}
+                                                </span>
+                                            {% endif %}
                                         </span>
-                                    {% endif %}
+
+                                        <div class="equipment-identity">
+                                            <span class="table-primary-text">
+                                                {{ equipment_type.name }}
+                                            </span>
+
+                                            {% if equipment_type.short_name %}
+                                                <span class="table-secondary-text">
+                                                    {{ equipment_type.short_name }}
+                                                </span>
+                                            {% endif %}
+                                        </div>
+
+                                    </div>
                                 </td>
 
                                 <td>
@@ -194,7 +215,7 @@
                     concrete equipment.
                 </p>
 
-                {% if_can_access 'equipment:type-create' %}<a class="button button-primary" href="{% url 'equipment:type-create' %}">
+                {% if_can_access 'equipment:type-create' %}<a class="button button-primary" href="{% url 'equipment:type-create' %}?next={{ request.get_full_path|urlencode:'' }}">
                     Add equipment type
                 </a>{% endif_can_access %}
             {% endif %}

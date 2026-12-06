@@ -1,4 +1,4 @@
-from core.view_mixins import PermissionAwareSuccessMixin
+from core.view_mixins import PermissionAwareSuccessMixin, ReturnToSourceMixin
 from django.urls import reverse_lazy
 from django.views.generic import ListView, CreateView, UpdateView, DetailView, DeleteView
 from .forms import (
@@ -159,7 +159,7 @@ class CustomerContactDeleteView(PermissionAwareSuccessMixin, CustomerSiteParentM
 
 
 
-class CustomerSiteEquipmentCreateView(PermissionAwareSuccessMixin, CustomerSiteParentMixin, EquipmentRegistrationMixin, CreateView):
+class CustomerSiteEquipmentCreateView(ReturnToSourceMixin, CustomerSiteParentMixin, EquipmentRegistrationMixin, CreateView):
     model = Equipment
     form_class = CustomerSiteEquipmentCreateForm
     template_name = 'customer/customer_site_equipment_create.html'

@@ -101,6 +101,9 @@
 
             <form method="post" enctype="multipart/form-data" novalidate>
                 {% csrf_token %}
+                {% if next_url %}
+                    <input type="hidden" name="next" value="{{ next_url }}">
+                {% endif %}
 
                 {% include "equipment/includes/equipment_form_fields.html" %}
 
@@ -120,11 +123,21 @@
                         Save changes
                     </button>
 
-                    {% if_can_access 'customers:site-details' %}<a href="{% url 'customers:site-details' equipment.customer_site.customer.slug equipment.customer_site.slug %}">
-                        Return without saving
-                    </a>{% else %}<span>
-                        Return without saving
-                    </span>{% endif_can_access %}
+                    {% if next_url %}
+                        <a class="button" href="{{ next_url }}">
+                            Return without saving
+                        </a>
+                    {% else %}
+                        {% if_can_access 'customers:site-details' %}
+                            <a class="button" href="{% url 'customers:site-details' equipment.customer_site.customer.slug equipment.customer_site.slug %}">
+                                Return without saving
+                            </a>
+                        {% else %}
+                            <span>
+                                Return without saving
+                            </span>
+                        {% endif_can_access %}
+                    {% endif %}
                 </div>
             </form>
         </section>

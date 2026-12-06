@@ -257,6 +257,16 @@
                 administrator approval.
             </p>
         </section>
-
+    {% elif request.access_state == "employee_inactive" %}
+        <section class="card">
+            <h2>Employee account inactive</h2>
+            <p>
+                Your employee record is currently inactive.
+                Access to the laboratory operations is restricted.
+            </p>
+            <p>
+                Please contact the administrator for further information.
+            </p>
+        </section>
     {% endif %}
 {% endblock %}

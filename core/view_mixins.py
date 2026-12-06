@@ -6,6 +6,9 @@ from django.db import connections
 from accounts.permissions import can_access_view
 from django.urls import resolve, reverse
 from urllib.parse import urlsplit
+from django.urls import Resolver404
+from django.utils.http import url_has_allowed_host_and_scheme
+
 
 class SingleRecordFormViewMixin:
     model = None
@@ -246,3 +249,40 @@ class PermissionAwareSuccessMixin:
         if can_access_view(self.request.user, target.view_name):
             return url
         return reverse('core:home')
+
+
+class ReturnToSourceMixin(PermissionAwareSuccessMixin):
+    allowed_return_views = {'equipment:list', 'equipment:detail', 'equipment:types-list', 'customers:site-details', 'core:home'}
+
+    def get_return_url(self):
+        if self.request.method == 'POST':
+            url = self.request.POST.get('next', '')
+        else:
+            url = self.request.GET.get('next', '')
+
+        if not url.startswith('/'):
+            return None
+
+        if not url_has_allowed_host_and_scheme(url, allowed_hosts=set()):
+            return None
+
+        try:
+            target = resolve(urlsplit(url).path)
+        except (Resolver404, ValueError):
+            return None
+
+        if target.view_name not in self.allowed_return_views:
+            return None
+
+        if not can_access_view(self.request.user, target.view_name):
+            return None
+
+        return url
+
+    def get_success_url(self):
+        return self.get_return_url() or super().get_success_url()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['next_url'] = self.get_return_url()
+        return context

@@ -14,7 +14,11 @@ from .choices import IntervalUnit, EquipmentStatus
 
 def equipment_image_upload_path(instance, filename):
     file_extension = Path(filename).suffix.lower()
-    return 'equipment/'f'{uuid4().hex}{file_extension}'
+    return f'equipment/{uuid4().hex}{file_extension}'
+
+def equipment_type_image_upload_path(instance, filename):
+    file_extension = Path(filename).suffix.lower()
+    return f'equipment_types/{uuid4().hex}{file_extension}'
 
 class EquipmentType(TextNormalizationMixin, TimestampMixin):
     strip_fields = ('name', 'short_name', 'description',)
@@ -39,6 +43,13 @@ class EquipmentType(TextNormalizationMixin, TimestampMixin):
     description = models.TextField(
         blank=True,
         verbose_name=translate('Description'),
+    )
+    image = models.ImageField(
+        upload_to=equipment_type_image_upload_path,
+        validators=[validate_uploaded_image],
+        blank=True,
+        null=True,
+        verbose_name=translate('Equipment type image'),
     )
     is_active = models.BooleanField(
         default=True,
@@ -137,6 +148,10 @@ class Equipment(TextNormalizationMixin, AutoSlugMixin, TimestampMixin):
         null=True,
         verbose_name=translate('Equipment image'),
     )
+
+    @property
+    def effective_image(self):
+        return self.image or self.equipment_type.image
 
     def save(self, *args, **kwargs):
         self.is_active = (self.status != self.Status.DECOMMISSIONED)

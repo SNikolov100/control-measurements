@@ -11,6 +11,7 @@ class EquipmentTypeSerializer(serializers.ModelSerializer):
             'short_name',
             'specialty',
             'description',
+            'image',
             'default_interval_value',
             'default_interval_unit',
             'default_inspection_duration',
@@ -20,10 +21,8 @@ class EquipmentTypeSerializer(serializers.ModelSerializer):
 
 
 class EquipmentSummarySerializer(serializers.ModelSerializer):
-    equipment_type = serializers.CharField(
-        source='equipment_type.name',
-        read_only=True,
-    )
+    equipment_type = serializers.CharField(source='equipment_type.name', read_only=True)
+    effective_image = serializers.ImageField(read_only=True)
 
     class Meta:
         model = Equipment
@@ -33,5 +32,7 @@ class EquipmentSummarySerializer(serializers.ModelSerializer):
             'serial_number',
             'inventory_number',
             'model_name',
+            'image',
+            'effective_image',
         )
         read_only_fields = fields

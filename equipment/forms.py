@@ -17,6 +17,7 @@ class EquipmentTypeBaseForm(forms.ModelForm):
             'short_name',
             'specialty',
             'description',
+            'image',
             'default_interval_value',
             'default_interval_unit',
             'default_inspection_duration',
@@ -29,6 +30,9 @@ class EquipmentTypeBaseForm(forms.ModelForm):
                     'rows': 5,
                     'placeholder': translate('Describe the equipment type and its typical application.'),
                 },
+            ),
+            'image': forms.ClearableFileInput(
+                attrs={'accept': 'image/jpeg,image/png,image/webp'}
             ),
             'default_interval_value': forms.NumberInput(
                 attrs={
@@ -48,6 +52,7 @@ class EquipmentTypeBaseForm(forms.ModelForm):
             'short_name': translate('Enter a shorter name for registers and activities.'),
             'specialty': translate('Select the specialty required for this type of equipment.'),
             'description': translate('Optional description of the equipment type.'),
+            'image': translate('Upload a JPEG, PNG, or WebP image up to 5 MB. This image will be used for equipment without an individual image.'),
             'default_interval_value': translate('Default interval used when registering equipment of this type.'),
             'default_interval_unit': translate('Select the unit for the default inspection interval.'),
             'default_inspection_duration': translate('Default estimated activity duration in minutes.'),
@@ -63,6 +68,7 @@ class EquipmentTypeBaseForm(forms.ModelForm):
                 'unique': translate('An equipment type with this short name already exists.'),
             },
             'specialty': {'required': translate('Select the required specialty.')},
+            'image': {'invalid_image': translate('Upload a valid JPEG, PNG, or WebP image.')},
             'default_interval_value': {
                 'required': translate('Enter the default inspection interval.'),
                 'invalid': translate('Enter a valid default inspection interval.'),

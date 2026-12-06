@@ -106,14 +106,33 @@
                         {% for equipment in equipment_items %}
                             <tr>
                                 <td>
-                                    <div class="equipment-name">
-                                        <strong>
-                                            {{ equipment.equipment_type.name }}
-                                        </strong>
-
-                                        <span class="equipment-specialty">
-                                            {{ equipment.equipment_type.specialty.short_name }}
+                                    <div class="equipment-name-with-image">
+                                        <span class="equipment-thumbnail">
+                                            {% with image=equipment.effective_image %}
+                                                {% if image %}
+                                                    <img
+                                                        class="equipment-thumbnail-image"
+                                                        src="{{ image.url }}"
+                                                        alt="{{ equipment.equipment_type.name }}"
+                                                        loading="lazy"
+                                                    >
+                                                {% else %}
+                                                    <span aria-hidden="true">
+                                                        {{ equipment.equipment_type.name|slice:":1"|upper }}
+                                                    </span>
+                                                {% endif %}
+                                            {% endwith %}
                                         </span>
+
+                                        <div class="equipment-name">
+                                            <strong>
+                                                {{ equipment.equipment_type.name }}
+                                            </strong>
+
+                                            <span class="equipment-specialty">
+                                                {{ equipment.equipment_type.specialty.short_name }}
+                                            </span>
+                                        </div>
                                     </div>
                                 </td>
 
@@ -181,7 +200,7 @@
                                             Details
                                         </a>{% endif_can_access %}
 
-                                        {% if_can_access 'equipment:edit' %}<a class="button button-small" href="{% url 'equipment:edit' equipment.slug %}" >
+                                        {% if_can_access 'equipment:edit' %}<a class="button button-small" href="{% url 'equipment:edit' equipment.slug %}?next={{ request.get_full_path|urlencode:'' }}"" >
                                             Edit
                                         </a>{% endif_can_access %}
                                         {% if equipment.has_open_lab_stay and not equipment.has_open_activity %}

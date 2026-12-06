@@ -112,7 +112,9 @@
 
             <form method="post" enctype="multipart/form-data" novalidate>
                 {% csrf_token %}
-
+                {% if next_url %}
+                    <input type="hidden" name="next" value="{{ next_url }}">
+                {% endif %}
                 {% include "equipment/includes/equipment_form_fields.html" %}
 
                 <div class="confirmation-panel">

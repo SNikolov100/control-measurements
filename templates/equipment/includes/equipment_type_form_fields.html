@@ -5,6 +5,47 @@
     {% render_field form.short_name %}
     {% render_field form.specialty label="Required specialty" %}
     {% render_field form.description %}
+    <div class="form-field equipment-image-field">
+        <label
+            class="form-label"
+            for="{{ form.image.id_for_label }}"
+        >
+            Equipment type image
+
+            <span class="optional-indicator">
+                Optional
+            </span>
+        </label>
+
+        {{ form.image.errors }}
+
+        {% if form.instance.image %}
+            <div class="current-image-preview">
+                <img
+                    class="current-image-preview-image"
+                    src="{{ form.instance.image.url }}"
+                    alt="Current equipment type image"
+                >
+
+                <div class="current-image-preview-info">
+                    <strong>Current image</strong>
+
+                    <span>
+                        Select another file to replace this image.
+                        Use the clear option to remove it.
+                    </span>
+                </div>
+            </div>
+        {% endif %}
+
+        {{ form.image }}
+
+        {% if form.image.help_text %}
+            <p class="form-help">
+                {{ form.image.help_text }}
+            </p>
+        {% endif %}
+    </div>
     {% render_field form.default_interval_value label="Default inspection interval" %}
     {% render_field form.default_interval_unit label="Default interval unit" %}
     {% render_field form.default_inspection_duration label="Default activity duration in minutes" %}
