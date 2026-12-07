@@ -50,7 +50,7 @@ PROJECT_APPS = [
     'inspections',
     'accounts',
     'public',
-    'notifications'
+    'notifications',
 ]
 
 INSTALLED_APPS = [
@@ -65,6 +65,8 @@ INSTALLED_APPS = [
     'drf_spectacular',
     'django_filters',
     'rest_framework_simplejwt.token_blacklist',
+    'cloudinary',
+    'cloudinary_storage'
 ] + PROJECT_APPS
 
 REST_FRAMEWORK = {
@@ -191,13 +193,17 @@ STATICFILES_DIRS = [
     BASE_DIR / "static",
 ]
 
+USE_CLOUDINARY = os.getenv("USE_CLOUDINARY", "False").strip().lower() == "true"
+
 STORAGES = {
     "default": {
-        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "BACKEND": (
+            "cloudinary_storage.storage.MediaCloudinaryStorage"
+            if USE_CLOUDINARY
+            else "django.core.files.storage.FileSystemStorage"
+        ),
     },
-    "staticfiles": {
-        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
-    },
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
 
 
@@ -347,4 +353,11 @@ LOGGING = {
             'propagate': False,
         },
     },
+}
+
+
+CLOUDINARY_STORAGE = {
+    'CLOUD_NAME': os.getenv('CLOUDINARY_CLOUD_NAME'),
+    'API_KEY': os.getenv('CLOUDINARY_API_KEY'),
+    'API_SECRET': os.getenv('CLOUDINARY_API_SECRET'),
 }
