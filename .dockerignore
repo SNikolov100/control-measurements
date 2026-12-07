@@ -1,0 +1,48 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# IDE
+.idea
+.vscode
+
+# Python virtual environments
+.venv
+venv
+
+# Python cache
+**/__pycache__
+**/*.pyc
+**/*.pyo
+.pytest_cache
+.mypy_cache
+
+# Environment variables and secrets
+**/.env
+**/.env.*
+**/*.pem
+**/*.ppk
+**/*.key
+**/*.p12
+**/*.pfx
+
+# Local media and generated static files
+media/
+staticfiles/
+
+# Logs
+logs/
+**/*.log
+
+# Celery Beat local state
+**/celerybeat-schedule*
+
+# Local archives and backups
+**/*.zip
+**/*.dump
+**/*.backup
+
+# Local AI context
+AGENTS.md
+ai_context/

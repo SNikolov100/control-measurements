@@ -22,6 +22,7 @@ djangorestframework_simplejwt==5.5.1
 drf-spectacular==0.30.0
 flower==2.2.0
 humanize==4.17.0
+gunicorn==27.0.1; sys_platform != "win32"
 idna==3.21
 inflection==0.5.1
 jsonschema==4.26.0
