@@ -50,4 +50,6 @@ ai_context/
 # Infrastructure configuration
 postgres/
 nginx/
+scripts/
 docker-compose.yml
+docker-compose.production.yml
