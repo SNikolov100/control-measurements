@@ -15,10 +15,48 @@ from dotenv import load_dotenv
 from pathlib import Path
 from django.utils.translation import gettext_lazy as _
 from kombu import Queue
+from django.core.exceptions import ImproperlyConfigured, ValidationError
+from urllib.parse import urlsplit
+from django.core.validators import URLValidator
+
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
+DJANGO_ENV = os.getenv("DJANGO_ENV", "development").strip().lower()
+
+if DJANGO_ENV not in {"development", "production"}:
+    raise ImproperlyConfigured(
+        "DJANGO_ENV must be 'development' or 'production'."
+    )
+
+IS_PRODUCTION = DJANGO_ENV == "production"
+EMAIL_MODE = os.getenv("EMAIL_MODE", "console").lower()
+USE_CLOUDINARY = os.getenv("USE_CLOUDINARY", "False").strip().lower() == "true"
+if IS_PRODUCTION:
+    required_env_vars = [
+        "DJANGO_SECRET_KEY",
+        "DJANGO_ALLOWED_HOSTS",
+        "DB_NAME",
+        "DB_USER",
+        "DB_PASSWORD",
+        "DB_HOST",
+        "CELERY_BROKER_URL",
+        "CELERY_RESULT_BACKEND",
+        "PUBLIC_BASE_URL",
+    ]
+
+    if EMAIL_MODE == "smtp":
+        required_env_vars.extend(["SMTP_HOST", "SMTP_USERNAME", "SMTP_PASSWORD", "DEFAULT_FROM_EMAIL"])
+
+    if USE_CLOUDINARY:
+        required_env_vars.extend(["CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"])
+
+    missing_env_vars = [name for name in required_env_vars if not os.getenv(name, "").strip()]
+
+    if missing_env_vars:
+        raise ImproperlyConfigured("Missing required production environment variables: " + ", ".join(missing_env_vars))
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
@@ -28,17 +66,19 @@ SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv("DJANGO_DEBUG", "False").strip().lower() == "true"
+if IS_PRODUCTION and DEBUG:
+    raise ImproperlyConfigured("DEBUG must be False in production.")
+
 MAINTENANCE_MODE = (os.getenv("DJANGO_MAINTENANCE_MODE", "False").strip().lower() == "true")
 
 ALLOWED_HOSTS = [
-    host.strip()
-    for host in os.getenv(
-        "DJANGO_ALLOWED_HOSTS",
-        "localhost,127.0.0.1",
-    ).split(",")
-    if host.strip()
+    host.strip() for host in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if host.strip()
 ]
-
+if IS_PRODUCTION:
+    if not ALLOWED_HOSTS:
+        raise ImproperlyConfigured("ALLOWED_HOSTS must not be empty in production.")
+    if "*" in ALLOWED_HOSTS:
+        raise ImproperlyConfigured("Wildcard ALLOWED_HOSTS is not permitted in production.")
 
 # Application definition
 
@@ -193,8 +233,6 @@ STATICFILES_DIRS = [
     BASE_DIR / "static",
 ]
 
-USE_CLOUDINARY = os.getenv("USE_CLOUDINARY", "False").strip().lower() == "true"
-
 STORAGES = {
     "default": {
         "BACKEND": (
@@ -209,8 +247,6 @@ STORAGES = {
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
-
-EMAIL_MODE = os.getenv("EMAIL_MODE", "console").lower()
 
 MAILERS: dict[str, dict[str, object]] = {
     "default": {
@@ -324,6 +360,24 @@ CELERY_REDIS_SOCKET_TIMEOUT = 5
 
 PUBLIC_BASE_URL = os.environ['PUBLIC_BASE_URL'].rstrip('/')
 
+if IS_PRODUCTION:
+    try:
+        URLValidator(schemes=["https"])(PUBLIC_BASE_URL)
+        parsed_url = urlsplit(PUBLIC_BASE_URL)
+
+        if (
+            parsed_url.path
+            or "?" in PUBLIC_BASE_URL
+            or "#" in PUBLIC_BASE_URL
+            or parsed_url.username is not None
+            or parsed_url.password is not None
+        ):
+            raise ValidationError("Invalid base URL.")
+
+    except (ValidationError, ValueError):
+        raise ImproperlyConfigured("PUBLIC_BASE_URL must be a valid HTTPS base URL in production.") from None
+
+
 CSRF_FAILURE_VIEW = 'core.error_views.csrf_failure_view'
 
 LOGGING = {
@@ -361,3 +415,14 @@ CLOUDINARY_STORAGE = {
     'API_KEY': os.getenv('CLOUDINARY_API_KEY'),
     'API_SECRET': os.getenv('CLOUDINARY_API_SECRET'),
 }
+
+# Security settings
+
+SESSION_COOKIE_SECURE = IS_PRODUCTION
+CSRF_COOKIE_SECURE = IS_PRODUCTION
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if IS_PRODUCTION else None
+SECURE_SSL_REDIRECT = IS_PRODUCTION
+CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in os.getenv("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if origin.strip()]
+SECURE_HSTS_SECONDS = 3600 if IS_PRODUCTION else 0
+SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+SECURE_HSTS_PRELOAD = False

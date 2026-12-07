@@ -11,8 +11,10 @@ db.sqlite3-journal
 media/
 staticfiles/
 
+# Environment variables
 .env
-.env.local
+.env.*
+!.env.example
 
 .idea/
 
@@ -29,3 +31,13 @@ htmlcov/
 
 # Celery Beat
 celerybeat-schedule*
+
+# Private keys and certificates
+*.pem
+*.ppk
+*.key
+*.p12
+*.pfx
+
+# Local project archives
+*.zip
