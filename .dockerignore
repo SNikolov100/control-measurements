@@ -46,3 +46,8 @@ logs/
 # Local AI context
 AGENTS.md
 ai_context/
+
+# Infrastructure configuration
+postgres/
+nginx/
+docker-compose.yml

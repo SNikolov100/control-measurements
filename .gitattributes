@@ -19,3 +19,5 @@ requirements.txt text eol=lf
 .env.example text eol=lf
 .gitattributes text eol=lf
 .gitignore text eol=lf
+
+*.sql text eol=lf

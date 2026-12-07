@@ -1,0 +1,133 @@
+name: control-measurements
+
+services:
+  web:
+    image: ${CM_IMAGE:?CM_IMAGE is required}
+    platform: linux/arm64
+    env_file:
+      - ${CM_ENV_FILE:?CM_ENV_FILE is required}
+    restart: unless-stopped
+    stop_grace_period: 40s
+    networks:
+      - proxy
+      - backend
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:18.7-trixie
+    platform: linux/arm64
+    restart: unless-stopped
+    stop_grace_period: 60s
+    environment:
+      POSTGRES_DB: ${DB_NAME:?DB_NAME is required}
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:?POSTGRES_ADMIN_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?POSTGRES_ADMIN_PASSWORD is required}
+      DB_USER: ${DB_USER:?DB_USER is required}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./postgres/01-create-app-user.sql:/docker-entrypoint-initdb.d/01-create-app-user.sql:ro
+    networks:
+      - backend
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\"" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+  redis:
+    image: redis:8.2.12-bookworm
+    platform: ${CM_REDIS_PLATFORM:-linux/arm64}
+    restart: unless-stopped
+    stop_grace_period: 30s
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+      - --maxmemory-policy
+      - noeviction
+    volumes:
+      - redis_data:/data
+    networks:
+      - backend
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+  worker:
+    image: ${CM_IMAGE:?CM_IMAGE is required}
+    platform: linux/arm64
+    env_file:
+      - ${CM_ENV_FILE:?CM_ENV_FILE is required}
+    restart: unless-stopped
+    stop_grace_period: 120s
+    command:
+      - celery
+      - -A
+      - Control_measurements
+      - worker
+      - --loglevel=INFO
+      - --pool=prefork
+      - --concurrency=1
+      - --queues=emails
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - backend
+  beat:
+    image: ${CM_IMAGE:?CM_IMAGE is required}
+    platform: linux/arm64
+    env_file:
+      - ${CM_ENV_FILE:?CM_ENV_FILE is required}
+    restart: unless-stopped
+    stop_grace_period: 30s
+    command:
+      - celery
+      - -A
+      - Control_measurements
+      - beat
+      - --loglevel=INFO
+      - --schedule=/app/runtime/celerybeat-schedule
+    volumes:
+      - celerybeat_data:/app/runtime
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - backend
+  nginx:
+    image: nginx:1.30.8-trixie
+    platform: ${CM_NGINX_PLATFORM:-linux/arm64}
+    restart: unless-stopped
+    stop_grace_period: 30s
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      web:
+        condition: service_started
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    driver: bridge
+
+  backend:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  celerybeat_data:
