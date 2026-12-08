@@ -2,155 +2,123 @@
 
 **Laboratory and Equipment Inspection Management System**
 
-Control Measurements is a web-based application for laboratories performing technical equipment inspections, repairs, and control measurements. It centralizes customer and equipment records, laboratory intake, employee assignments, inspection validity, and operational history.
+[Open the online application](https://13.63.226.139/) — cloud preview (test data only; access requires approval).
 
-## Technology Stack
+Control Measurements is a web application for laboratories performing technical equipment inspections, repairs and control measurements. It manages equipment from physical receipt to handover, preserving activity history and inspection validity.
 
-| Technology | Purpose |
+## Demo and testing
+
+The online application is currently available for pilot testing.
+
+Two test roles are available upon request:
+- Operator — laboratory management and equipment workflows.
+- Employee — assigned inspections and activity execution.
+
+Access credentials are provided privately.
+
+All data entered during the testing period should be fictional.
+Image upload functionality can be freely tested, but images
+containing real personal or confidential information should
+not be uploaded.
+
+All test data will be removed before the official production launch.
+## Features
+
+- Customers, sites, contacts, employees, equipment and specialties.
+- Equipment intake and handover; inspection and repair workflows; employee assignments and activity history.
+- Laboratory dashboard, validity deadlines and overdue equipment.
+- Asynchronous registration emails, assignment notifications, customer reminders and scheduled laboratory reports.
+- Role-based access, Django administration and REST API with Swagger documentation.
+
+## Technology
+
+| Layer | Technologies |
 | --- | --- |
-| Python | Application development |
-| Django | Web application framework |
-| PostgreSQL | Relational database |
-| Django ORM | Database access and management |
-| Django REST Framework | REST API development |
-| Simple JWT | JWT authentication |
-| drf-spectacular | OpenAPI and Swagger documentation |
-| HTML5, CSS3, JavaScript | User interface |
-| Django Templates | Server-side HTML rendering |
-| WhiteNoise | Static file management |
-| Mailjet SMTP | Email delivery |
-| Git and GitHub | Version control |
+| Application | Python 3.14, Django, Django Templates, HTML, CSS, JavaScript |
+| Database and API | PostgreSQL, Django ORM, Django REST Framework, Simple JWT, drf-spectacular |
+| Background jobs | Celery, Redis |
+| Email and images | Mailjet SMTP, Cloudinary |
+| Deployment | Docker Compose, Gunicorn, Nginx, WhiteNoise, AWS EC2, ECR, Secrets Manager, Let's Encrypt |
 
-## Project Status
+## Documentation
 
-The project is under active development.
-
-Implemented: core management features, user registration and access control, inspection workflows, laboratory stay tracking, individual and group equipment intake, inspection validity, and an initial REST API with interactive documentation.
-
-Planned: physical equipment handover, laboratory dashboard, advanced reporting, notifications, additional REST API endpoints, asynchronous processing, and comprehensive automated testing.
-
-**Documentation:** [Workflow (EN)](docs/WORKFLOW_EN.md) · [Workflow (BG)](docs/WORKFLOW_BG.md) · [User guide (EN)](docs/WORKFLOW_GUIDE_EN.md) · [User guide (BG)](docs/WORKFLOW_GUIDE_BG.md) · [Architecture](docs/ARCHITECTURE.md) · [Database schema](docs/DATABASE_SCHEMA.md) · [Permissions](docs/PERMISSIONS.md) · [Changelog](CHANGELOG.md)
+[Architecture](docs/ARCHITECTURE.md) · [Database](docs/DATABASE_SCHEMA.md) · [Permissions](docs/PERMISSIONS.md) · [Workflow EN](docs/WORKFLOW_EN.md) / [BG](docs/WORKFLOW_BG.md) · [User guide EN](docs/WORKFLOW_GUIDE_EN.md) / [BG](docs/WORKFLOW_GUIDE_BG.md) · [Changelog](CHANGELOG.md)
 
 <details>
-<summary><strong>Installation and Local Setup</strong></summary>
+<summary><strong>Installation and local setup</strong></summary>
 
-### Prerequisites
+### Requirements
 
-- Python 3.14 recommended (current development environment).
-- PostgreSQL.
-- Git.
+Python 3.14, PostgreSQL, Redis and Git. Run Celery on Linux/WSL2 (the cloud deployment uses Linux containers).
 
-### 1. Clone the repository
+### 1. Clone and install
 
 ```bash
 git clone https://github.com/SNikolov100/control-measurements.git
 cd control-measurements
-```
-
-### 2. Create a virtual environment
-
-```bash
 python -m venv .venv
 ```
 
-Activate the virtual environment.
-
-Windows PowerShell:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-Windows Command Prompt:
-
-```cmd
-.venv\Scripts\activate.bat
-```
-
-Linux or macOS:
-
-```bash
-source .venv/bin/activate
-```
-
-### 3. Install dependencies
+Activate: PowerShell ` .\.venv\Scripts\Activate.ps1` or Linux/macOS `source .venv/bin/activate`.
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-### 4. Configure environment variables
+### 2. Configure
 
-Copy `.env.example` to `.env` and configure the required environment variables.
-
-Generate a unique Django secret key:
+Copy `.env.example` to `.env`. Create a fresh PostgreSQL database and login role with access to it. Generate a unique secret key:
 
 ```bash
 python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
 ```
 
-Example local configuration:
+Set the following values in `.env`, replacing placeholders and using the actual database credentials:
 
 ```dotenv
-DJANGO_SECRET_KEY=replace-with-your-generated-secret-key
+DJANGO_ENV=development
+DJANGO_SECRET_KEY=replace-with-generated-key
 DJANGO_DEBUG=True
+DJANGO_MAINTENANCE_MODE=False
 DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
-
+PUBLIC_BASE_URL=http://127.0.0.1:8000
 DB_NAME=control_measurements
 DB_USER=your_database_user
 DB_PASSWORD=your_database_password
 DB_HOST=localhost
 DB_PORT=5432
-
 EMAIL_MODE=console
+USE_CLOUDINARY=False
+CELERY_BROKER_URL=redis://localhost:6379/0
+CELERY_RESULT_BACKEND=redis://localhost:6379/1
 ```
 
-Use `.env.example` for additional email configuration options.
+Start PostgreSQL and Redis. For SMTP or Cloudinary, configure the corresponding variables in `.env.example`. Never commit credentials. The local Redis example assumes a local development instance, not a publicly accessible broker.
 
-Never commit environment files, passwords, API keys, or other secrets to the repository.
-
-### 5. Prepare the database
-
-Create a PostgreSQL database and configure the connection parameters in `.env`.
-
-**Migration notice:** The project uses a revised migration baseline. A fresh database is recommended for new installations. Existing databases from earlier development versions require a reviewed migration procedure and a verified backup before upgrading.
-
-### 6. Apply migrations
+### 3. Initialize and run
 
 ```bash
 python manage.py migrate
-```
-
-### 7. Create a superuser
-
-```bash
 python manage.py createsuperuser
-```
-
-### 8. Run the development server
-
-```bash
+python manage.py check
 python manage.py runserver
 ```
 
-The application is available at:
-
-| Resource | URL |
-| --- | --- |
-| Application | http://127.0.0.1:8000/ |
-| Django Administration | http://127.0.0.1:8000/admin/ |
-| Swagger API Documentation | http://127.0.0.1:8000/api/docs/ |
-| OpenAPI Schema | http://127.0.0.1:8000/api/schema/ |
-
-Use Django Administration to configure groups and permissions according to the required user roles. Grant `equipment.receive_equipment` to Operators responsible for laboratory intake.
-
-### Verify the installation
+In two additional Linux/WSL2 terminals with the project environment and accessible PostgreSQL/Redis services, start the background processes:
 
 ```bash
-python manage.py check
-python manage.py makemigrations --check --dry-run
-python manage.py migrate --plan
+celery -A Control_measurements worker --loglevel=INFO --pool=prefork --concurrency=1 --queues=emails
 ```
+
+```bash
+celery -A Control_measurements beat --loglevel=INFO
+```
+
+Background email processing requires both processes. For a Windows-only local test, Celery's `--pool=solo` may be used for development; Windows is not the supported production Celery platform.
+
+Open [Application](http://127.0.0.1:8000/) · [Admin](http://127.0.0.1:8000/admin/) · [Swagger](http://127.0.0.1:8000/api/docs/).
+
+Default groups are created by migrations. Review permissions before inviting users. Existing databases from the retired migration baseline need a reviewed migration procedure and verified backup; do not reset migration history on a live database.
 
 </details>
 
