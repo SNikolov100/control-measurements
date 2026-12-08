@@ -1,12 +1,14 @@
-from django.db.models.signals import m2m_changed
+from django.db.models.signals import m2m_changed, post_save
 from django.dispatch import receiver
 from accounts.access import get_access_state
-from employees.models import Employee
+from employees.models import Employee, EmployeeRequest
 from inspections.models import Inspection
 from .choices import NotificationType, EmailStatus
-from .models import Notification
+from .models import Notification, SystemEmail
 from equipment.signals import site_ready_for_handover
 import logging
+from accounts.models import AppUser
+from .services import queue_system_email
 
 logger = logging.getLogger(__name__)
 
@@ -34,3 +36,22 @@ def notify_assigned_employees(sender, instance, action, reverse, pk_set, using, 
 @receiver(site_ready_for_handover, dispatch_uid='notifications.site_ready_for_handover')
 def notify_site_ready_for_handover(sender, customer_site_id, **kwargs):
     logger.info('Site %s is ready for handover.', customer_site_id)
+
+
+@receiver(post_save, sender=AppUser, dispatch_uid='notifications.registration_requested')
+def notify_registration_requested(sender, instance, created, raw, **kwargs):
+    if raw or not created or instance.is_superuser:
+        return
+
+    queue_system_email(instance, SystemEmail.Type.REGISTRATION_REQUESTED)
+
+
+@receiver(post_save, sender=EmployeeRequest, dispatch_uid='notifications.employee_request_submitted')
+def notify_employee_request_submitted(sender, instance, created, raw, **kwargs):
+    if raw or not created:
+        return
+
+    if instance.reconsidered_from_id is not None:
+        return
+
+    queue_system_email(instance.user, SystemEmail.Type.EMPLOYEE_REQUEST_SUBMITTED)

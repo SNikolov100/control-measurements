@@ -127,6 +127,14 @@ class SystemSettings(TimestampMixin, SingleRecordMixin):
         default = True,
         verbose_name = translate('Require result before completion'),
     )
+    admin_notifications_enabled = models.BooleanField(
+        default=False,
+        verbose_name=translate('Enable administrator notifications'),
+    )
+    admin_notification_email = models.EmailField(
+        blank=True,
+        verbose_name=translate('Administrator notification email'),
+    )
     daily_report_enabled = models.BooleanField(
         default=False,
         verbose_name=translate('Enable daily laboratory report'),
@@ -169,6 +177,9 @@ class SystemSettings(TimestampMixin, SingleRecordMixin):
 
             if not weekdays:
                 raise ValidationError({'daily_report_weekdays': translate('Select at least one weekday.')})
+
+        if self.admin_notifications_enabled and not self.admin_notification_email:
+            raise ValidationError({'admin_notification_email': translate('Enter an administrator email address.')})
 
     def __str__(self):
         return str(translate('System settings'))

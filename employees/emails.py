@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.core.mail import send_mail
 from .choices import EmployeeRequestStatus
+from django.urls import reverse
 
 
 def send_employee_request_result_email(email, status):
@@ -28,4 +29,26 @@ def send_employee_request_result_email(email, status):
         message=message,
         from_email=settings.DEFAULT_FROM_EMAIL,
         recipient_list=[email],
+    )
+
+
+def send_employee_request_submitted_email(user, recipient: str) -> int:
+    path = reverse('employees:pending-requests')
+    review_url = f'{settings.PUBLIC_BASE_URL}{path}'
+
+    return send_mail(
+        subject='New employee request — Control Measurements',
+        message=(
+            'Hello,\n\n'
+            'A user has submitted an employee request '
+            'and is awaiting approval.\n\n'
+            f'Email: {user.email}\n\n'
+            'Please review the employee request:\n'
+            f'{review_url}\n\n'
+            'Best regards,\n'
+            'Control Measurements'
+        ),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[recipient],
+        fail_silently=False,
     )

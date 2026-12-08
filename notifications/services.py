@@ -15,10 +15,10 @@ import logging
 from django.db.models import Q
 from smtplib import SMTPException
 from accounts.models import AppUser
-from accounts.emails import send_queued_verification_email, send_registration_rejected_email
+from accounts.emails import send_queued_verification_email, send_registration_rejected_email, send_registration_requested_email
 from .utils import is_temporary_email_error
 from employees.models import EmployeeRequest
-from employees.emails import send_employee_request_result_email
+from employees.emails import send_employee_request_result_email, send_employee_request_submitted_email
 from .choices import NotificationType, EmailStatus
 from inspections.models import Inspection
 
@@ -163,13 +163,27 @@ def process_pending_daily_lab_reports() -> None:
             report.save(update_fields=['next_attempt_at', 'email_sent_at', 'email_failed_at'])
 
 
+
+ADMIN_NOTIFICATION_TYPES = (SystemEmail.Type.REGISTRATION_REQUESTED, SystemEmail.Type.EMPLOYEE_REQUEST_SUBMITTED)
+def get_system_email_recipient(user: AppUser, email_type: str) -> str | None:
+
+    if email_type in ADMIN_NOTIFICATION_TYPES:
+        settings = SystemSettings.objects.first()
+
+        if settings and settings.admin_notifications_enabled:
+            return settings.admin_notification_email or None
+
+        return None
+    return user.email
+
+
 @transaction.atomic
 def queue_system_email(user: AppUser, email_type: str) -> bool:
-    current_user = (AppUser.objects
-        .select_for_update(skip_locked=True)
-        .filter(pk=user.pk, email=user.email)
-        .first()
-    )
+    user_queryset = AppUser.objects.filter(pk=user.pk, email=user.email)
+    if email_type not in ADMIN_NOTIFICATION_TYPES:
+        user_queryset = user_queryset.select_for_update(skip_locked=True)
+
+    current_user = user_queryset.first()
 
     if current_user is None:
         return False
@@ -183,9 +197,14 @@ def queue_system_email(user: AppUser, email_type: str) -> bool:
         if last_sent and last_sent > timezone.now() - timedelta(minutes=1):
             return False
 
+    recipient = get_system_email_recipient(current_user, email_type)
+
+    if not recipient:
+        return False
+
     _, created = SystemEmail.objects.get_or_create(
         user=current_user,
-        recipient=current_user.email,
+        recipient=recipient,
         email_type=email_type,
         status=SystemEmail.Status.PENDING,
     )
@@ -228,7 +247,8 @@ def process_pending_system_email() -> None:
     if email is None:
         return
 
-    if user.email != email.recipient or not is_system_email_eligible(user, email.email_type):
+    recipient = get_system_email_recipient(user, email.email_type)
+    if recipient != email.recipient or not is_system_email_eligible(user, email.email_type):
         email.status = SystemEmail.Status.CANCELLED
 
     else:
@@ -244,6 +264,12 @@ def process_pending_system_email() -> None:
 
             elif email.email_type == SystemEmail.Type.EMPLOYEE_REQUEST_REJECTED:
                 sent = send_employee_request_result_email(user.email, EmployeeRequest.Status.REJECTED) == 1
+
+            elif email.email_type == SystemEmail.Type.REGISTRATION_REQUESTED:
+                sent = send_registration_requested_email(user, email.recipient) == 1
+
+            elif email.email_type == SystemEmail.Type.EMPLOYEE_REQUEST_SUBMITTED:
+                sent = send_employee_request_submitted_email(user, email.recipient) == 1
 
         except (SMTPException, OSError, ValueError) as exc:
             if is_temporary_email_error(exc):
@@ -294,6 +320,15 @@ def is_system_email_eligible(user: AppUser, email_type: str) -> bool:
         )
 
         return latest_status == expected_status
+
+    if email_type == SystemEmail.Type.REGISTRATION_REQUESTED:
+        return not user.is_superuser and user.registration_status == AppUser.RegistrationStatus.PENDING
+
+    if email_type == SystemEmail.Type.EMPLOYEE_REQUEST_SUBMITTED:
+        if user.is_superuser or user.registration_status != AppUser.RegistrationStatus.APPROVED or not user.email_verified:
+            return False
+        return EmployeeRequest.objects.filter(user=user, status=EmployeeRequest.Status.PENDING).exists()
+
     raise ValueError(f'Unsupported system email type: {email_type}')
 
 

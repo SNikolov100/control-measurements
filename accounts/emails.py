@@ -36,3 +36,24 @@ def send_queued_verification_email(user) -> int:
         recipient_list=[user.email],
         fail_silently=False,
     )
+
+
+def send_registration_requested_email(user, recipient: str) -> int:
+    path = reverse('accounts:pending_registrations')
+    review_url = f'{settings.PUBLIC_BASE_URL}{path}'
+
+    return send_mail(
+        subject='New registration request — Control Measurements',
+        message=(
+            'Hello,\n\n'
+            'A new user has registered and is awaiting approval.\n\n'
+            f'Email: {user.email}\n\n'
+            'Please review the registration request:\n'
+            f'{review_url}\n\n'
+            'Best regards,\n'
+            'Control Measurements'
+        ),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[recipient],
+        fail_silently=False,
+    )

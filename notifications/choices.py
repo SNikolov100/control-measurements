@@ -11,6 +11,8 @@ class SystemEmailType(models.TextChoices):
     REGISTRATION_REJECTED = 'registration_rejected', translate('Registration rejected')
     EMPLOYEE_REQUEST_APPROVED = 'employee_request_approved', translate('Employee request approved')
     EMPLOYEE_REQUEST_REJECTED = 'employee_request_rejected', translate('Employee request rejected')
+    REGISTRATION_REQUESTED = 'registration_requested', translate('New registration request')
+    EMPLOYEE_REQUEST_SUBMITTED = 'employee_request_submitted', translate('New employee request')
 
 
 class EmailStatus(models.TextChoices):
